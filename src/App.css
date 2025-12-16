@@ -1708,6 +1708,8 @@ body[data-theme='light'] .spectrum-card {
     align-items: flex-start;
     gap: 0.6rem;
     padding: 0.9rem 1rem;
+    border-radius: 1.4rem;
+    overflow: hidden;
   }
 
   .hud-left,
@@ -1753,6 +1755,8 @@ body[data-theme='light'] .spectrum-card {
     bottom: 1rem;
     top: auto;
     transform: translateX(-50%);
+    border-radius: 1.4rem;
+    overflow: hidden;
   }
 
   .project-grid {
