@@ -1,197 +1,224 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import './App.css'
 
 const profile = {
-  name: 'Mohammad Nawfal Abdulrahman Elias',
-  title: 'Creative Technologist | Senior Software Engineer',
+  name: 'Mohammad Nawfal Abdulrahman Elias (specOper99)',
+  title: 'Senior Software Engineer • Co-Founder',
   tagline:
-    'I develop mobile application moments and ship brave digital products where narrative, motion, and code feel inseparable.',
-  location: 'Iraq',
+    'Software Engineer based in Mosul, Iraq. Building products, mentoring teams, and delivering full-stack web & mobile solutions.',
+  location: 'Mosul, Iraq',
   timezone: 'Asia/Baghdad',
-  currentMission: 'Leading immersive launchpads for founders & boutique studios',
-  availability: "Accepting limited collaborations for Q1 '26",
-  focus: ['Spatial web', 'Narrative design', 'Front-end systems'],
-  metrics: [
-    { label: 'Products launched', value: '24' },
-    { label: 'Experiments per year', value: '32' },
-    { label: 'Avg. launch uplift', value: '+37%' },
-  ],
+  currentMission:
+    'Software Engineer — University of Mosul (May 2023–Present) • Co-Founder — Soft-Y (Aug 2022–Present)',
+  availability: 'Reach out via email or phone',
+  focus: ['Software engineering', 'Full-stack web & mobile', 'IT systems', 'Mentoring & training'],
+  metrics: [],
 }
 
 const storyBeats = [
   {
-    year: '2025',
-    title: 'Freelance Creative Partner',
+    year: 'May 2023–Present',
+    title: 'Software Engineer | University of Mosul',
     description:
-      'Designing signature launch experiences for climate tech, wellness, and AI labs. Architecting front-end systems that behave like art installations.',
-    impact: 'Built a modular ritual builder reused across 4 product suites.',
+      'Define and review requirements and use cases, design applications, fix defects/performance issues found in testing, and produce technical/end-user documentation. Also building a tech community inside the university.',
+    impact: 'Delivered documented software aligned to business processes and testing outcomes.',
   },
   {
-    year: '2023-2024',
-    title: 'Lead Product Engineer | Lumen Labs',
+    year: 'Aug 2022–Present',
+    title: 'Co-Founder | Soft-Y (Iraq)',
     description:
-      'Owned the zero-to-one narrative web stack for interactive documentaries. Directed motion language and led a squad of two designers + three devs.',
-    impact: 'Cut launch timelines by 45% through custom scene composer.',
+      'Product development and launching, driving innovation, ensuring quality, managing finances/funding decisions, building and leading the team, and implementing business models and growth strategies.',
+    impact: 'Led product delivery and operations across launch cycles.',
   },
   {
-    year: '2021-2022',
-    title: 'Senior Front-end | Northwind',
+    year: 'Dec 2023–May 2024',
+    title: 'Monitoring & Evaluation Specialist | JOUSOR Project (WFP)',
     description:
-      'Scaled a design system for 7 product verticals and introduced world-building workshops for stakeholders.',
-    impact: 'Reduced UI defect rate to <1.5% post-release.',
+      'Monitored and evaluated online + onsite sessions (IT, English, Entrepreneurship, Life Skills), tracked participant internships/trainings, and followed up with students while mentoring their programs.',
+    impact: 'Maintained program tracking and participant follow-through across training cycles.',
   },
   {
-    year: '2017-2020',
-    title: 'Founder | Studio Monsoon',
+    year: 'May 2022–May 2023',
+    title: 'Senior Software Engineer | FALAQ (Mosul, Iraq)',
     description:
-      'Bootstrapped a tiny lab crafting hybrid interactive stories, pop-up installations, and fintech front doors.',
-    impact: 'Shipped 40+ micro experiences and learned to love constraints.',
+      'Developed software architecture and design, kept systems up-to-date with new technologies, produced clean and efficient code, supported planning / estimation / scheduling, and performed code reviews.',
+    impact: 'Improved maintainability through reviews and architecture ownership.',
+  },
+  {
+    year: 'Sep 2019–May 2023',
+    title: 'Software Engineer / IT Manager | QAF Lab (Mosul, Iraq)',
+    description:
+      'Planned and evaluated software / hardware / network requirements, ensured data/network security and backups, and delivered full-stack web & mobile apps with modeling and QA. Oversaw IT infrastructure upgrades and coordinated tech needs across departments.',
+    impact: 'Kept infrastructure reliable while delivering production applications.',
+  },
+  {
+    year: 'Sep 2021–Dec 2021',
+    title: 'Bootcamp Software Development Trainer | YANHAD Project (Expertise France)',
+    description:
+      'Ran hands-on coding sessions and real-world projects, applied engagement methods (e.g., gamification), assessed trainees, evaluated progress, and provided personalized mentorship and feedback.',
+    impact: 'Supported trainee growth via structured assessment and mentoring.',
+  },
+  {
+    year: 'Jul 2017–Sep 2019',
+    title: 'IT Specialist | TAQA Information Technology (Mosul, Iraq)',
+    description:
+      'Installed, configured, and maintained computer systems and networks; promoted security best practices; coordinated with vendors; and monitored IT infrastructure performance.',
+    impact: 'Maintained stable systems and supported security hygiene.',
   },
 ]
 
 const projects = [
   {
-    title: 'Orbital Atlas',
-    description:
-      'A planetary dashboard for a climate intelligence startup--fuses volumetric weather renders with human-scale storytelling.',
-    stack: ['React', 'Three.js', 'WebAudio'],
-    year: '2025',
-    link: 'https://example.com/orbital-atlas',
-    category: 'Climate launch',
-    phase: 'Live',
-    spotlight: '72% of visitors explore three or more climate scenes during the first session.',
+    title: '+964 App',
+    description: '+964 Media News agency mobile application.',
+    stack: ['Flutter', 'Firebase'],
+    year: '2023—Present',
+    link: 'https://964media.com',
+    category: 'Soft-Y',
+    phase: 'Project',
+    spotlight: 'Built to support the agency spread and reach.',
     accent: '#7c9eff',
-    stats: [
-      { label: 'Role', value: 'Creative Engineering Lead' },
-      { label: 'Timeline', value: '6 weeks' },
-      { label: 'Stack depth', value: '3D + audio' },
-    ],
+    stats: [{label:'Production'}],
   },
   {
-    title: 'Pulse Rituals',
-    description:
-      'Personal operating system for creatives: tangible routines, ambient nudges, and breathable UI inspired by analog synths.',
-    stack: ['Next.js', 'Framer Motion', 'Supabase'],
-    year: '2024',
-    link: 'https://example.com/pulse-rituals',
-    category: 'Habit OS',
-    phase: 'In rollout',
-    spotlight: 'Adaptive ritual cards remix themselves based on time of day + biofeedback data.',
+    title: 'Research Information System',
+    description: 'University of Mosul project: Research Information System.',
+    stack: ['React.JS', 'Supabase'],
+    year: '2025',
+    link: 'https://mosul-research-hub.lovable.app',
+    category: 'University of Mosul',
+    phase: 'Project',
+    spotlight: 'Designed to organize and manage researchers information.',
     accent: '#f38ecf',
-    stats: [
-      { label: 'Role', value: 'Product Engineer' },
-      { label: 'Sprint cycles', value: '4' },
-      { label: 'Modules', value: '18 ritual packs' },
-    ],
+    stats: [{label:'In Development'}],
   },
   {
-    title: 'Harbor One',
-    description:
-      'Interactive annual review for a fintech collective with sonic cues, kinetic typography, and narrative scroll states.',
-    stack: ['Astro', 'GSAP', 'Cloudflare Workers'],
-    year: '2023',
-    link: 'https://example.com/harbor-one',
-    category: 'Fintech story',
-    phase: 'Archived',
-    spotlight: 'Scroll-synced ledger linework visualizes capital flows as living topology.',
-    accent: '#8ff3d9',
-    stats: [
-      { label: 'Role', value: 'Narrative Director' },
-      { label: 'Pages', value: '14 scenes' },
-      { label: 'Result', value: '+37% investor time' },
-    ],
+    title: 'Alemtilak Real Estate App',
+    description: 'Alemtilak company ',
+    stack: ['Flutter', 'Flask'],
+    year: '2022—Present',
+    link: 'https://alemtilak.com',
+    category: 'Soft-Y',
+    phase: 'Program',
+    spotlight: 'Training and learning initiative listed in the CV.',
+    accent: '#9bb3ff',
+    stats: [{label:'Production'}],
+  },
+  {
+    title: 'Stocktaking Management System',
+    description: 'University of Mosul: Stocktaking Management System.',
+    stack: ['Laravel', 'Livewire'],
+    year: '2024',
+    link: 'https://stocktaking.uomosul.edu.iq',
+    category: 'University of Mosul',
+    phase: 'System',
+    spotlight: 'Built to support stocktaking management.',
+    accent: '#c071ff',
+    stats: [{label:'Production'}],
   },
 ]
 
 const socialLinks = [
-  { label: 'Email', href: 'mailto:hello@mohammadnawfal.com' },
-  { label: 'Dribbble', href: 'https://dribbble.com/' },
+  { label: 'Email', href: 'mailto:mohammadnawfal197@gmail.com' },
+  { label: 'Phone', href: 'tel:+9647703310212' },
   { label: 'GitHub', href: 'https://github.com/specOper99' },
-  { label: 'LinkedIn', href: 'https://www.linkedin.com/' },
+  { label: 'LinkedIn', href: 'https://www.linkedin.com/in/specOper99' },
 ]
 
 const sections = [
   { id: 'hero', label: 'Intro' },
   { id: 'skills', label: 'Skills' },
-  { id: 'storyline', label: 'Trajectory' },
-  { id: 'portfolio', label: 'Selected Work' },
-  { id: 'lab', label: 'Skill Board' },
-  { id: 'contact', label: 'Signal' },
+  { id: 'storyline', label: 'Experience' },
+  { id: 'portfolio', label: 'Projects' },
+  { id: 'lab', label: 'Credentials' },
+  { id: 'contact', label: 'Contact' },
 ]
 
 const signalNotes = [
-  { label: 'Response window', value: '< 24h' },
-  { label: 'Best for', value: 'immersive launches, drop campaigns, creative tooling' },
-  { label: 'Collab modes', value: 'Fractional leadership | Sprint partner | Advisory' },
+  { label: 'Email', value: 'mohammadnawfal197@gmail.com' },
+  { label: 'Phone', value: '+964 770 331 0212' },
+  { label: 'Location', value: 'Mosul, Iraq' },
 ]
 
 const skills = [
   {
     handle: 'A',
-    label: 'Spatial Systems',
+    label: 'Software Engineering',
     description:
-      'Web-based worlds, multi-layer parallax, and narrative scenes that react to scroll, pointer, and audio cues.',
-    stack: ['WebGL', 'Three.js', 'Framer Motion'],
-    signal: 'A/B spatial states for each chapter',
+      'Requirements, use cases, application design, defect fixes, performance improvements, and clear technical/end-user documentation.',
+    stack: ['Requirements', 'System Design', 'Testing', 'Documentation'],
+    signal: 'Define → design → test → document',
   },
   {
     handle: 'B',
-    label: 'Creative Ops',
+    label: 'Full-stack Delivery',
     description:
-      'Design systems that feel cinematic but stay maintainable—tokens, ritual libraries, and scene composers.',
-    stack: ['Design Tokens', 'Storybook', 'GSAP'],
-    signal: 'Modular ritual library shipped across suites',
+      'Full-stack web and mobile app development, modeling, and quality assurance across real-world teams and stakeholders.',
+    stack: ['Web Apps', 'Mobile Apps', 'Quality Assurance'],
+    signal: 'Ship end-to-end features with QA',
   },
   {
     handle: 'C',
-    label: 'Sound-Reactive UI',
+    label: 'IT Systems & Security',
     description:
-      'Ambient soundwalks feed audio-reactive gradients, glowing HUDs, and subtle haptics that keep pages alive.',
-    stack: ['Web Audio', 'Tone.js', 'Custom MIDI'],
-    signal: 'Per-section sound cues mapped to state changes',
+      'Planning and maintaining software / hardware / network requirements, ensuring secure access and backup systems, and supporting infrastructure upgrades.',
+    stack: ['Networks', 'Security', 'Infrastructure'],
+    signal: 'Stable, secure, and monitored systems',
   },
   {
     handle: 'D',
-    label: 'Launch Storytelling',
+    label: 'Mentoring & Training',
     description:
-      'Campaign timelines, founder spotlights, and drop announcements sequenced like episodic releases.',
-    stack: ['Next.js', 'MDX', 'Supabase'],
-    signal: 'Drop composer with moment-by-moment pacing',
+      'Bootcamp training, hackathon mentoring, and 1:1 mentoring—helping learners progress through practical projects and feedback loops.',
+    stack: ['Training', 'Mentorship', 'Community'],
+    signal: 'Hands-on learning and coaching',
   },
   {
     handle: 'E',
-    label: 'AI Companions',
+    label: 'Data & Cloud Foundations',
     description:
-      'Lightweight assistants for founders—guiding prompts, tone checkers, and adaptive onboarding flows.',
-    stack: ['OpenAI', 'LangChain', 'Cloudflare Workers'],
-    signal: 'Pattern library for voice + chat moments',
+      'Professional certificates in Python for Data Science/AI, Google Cloud Digital Leader, Google IT Support, and Looker business value.',
+    stack: ['Python', 'Google Cloud', 'IT Support', 'Looker'],
+    signal: 'Certificate-backed foundations',
   },
 ]
 
+const techIcons = {
+  Requirements: '🧾',
+  'System Design': '🧱',
+  Testing: '🧪',
+  Documentation: '📄',
+  'Web Apps': '🕸️',
+  'Mobile Apps': '📱',
+  'Quality Assurance': '✅',
+  Networks: '🌐',
+  Security: '🔒',
+  Infrastructure: '🖥️',
+  Training: '🎓',
+  Mentorship: '🤝',
+  Community: '🧑‍🤝‍🧑',
+  Python: '🐍',
+  'Google Cloud': '☁️',
+  'IT Support': '🛠️',
+  Looker: '📊',
+}
+
 const presenceSignals = [
   {
-    label: 'West Coast founder',
-    action: 'Replaying Orbital Atlas deck with their product team.',
-    time: '2m ago',
-    location: 'San Francisco · PST',
-    strength: 'Signal strong',
+    label: 'Mentor • Code The Dream (CTD)',
+    action: 'Scheduled 1:1 meetings, unblocked students, reviewed assignments, and provided feedback.',
+    time: 'Dec 2024–Present',
+    location: 'Remote',
+    strength: 'Volunteer',
     accent: '#7c9eff',
   },
   {
-    label: 'Design studio drop',
-    action: 'Pinning Skill Console patterns for next launch.',
-    time: '14m ago',
-    location: 'Amsterdam · CET',
-    strength: 'Curiosity high',
+    label: 'Technical Mentor • Climate Action Hackathon',
+    action: 'Mentored 6 teams in a 2-day hackathon; 3 winning projects focused on tech-climate interdisciplinarity.',
+    time: 'Nov 2025',
+    location: 'Mosul Space',
+    strength: 'Mentoring',
     accent: '#f38ecf',
-  },
-  {
-    label: 'Wellness collective',
-    action: 'Requesting micro-sprint availability for Q1.',
-    time: '33m ago',
-    location: 'Singapore · SGT',
-    strength: 'Awaiting reply',
-    accent: '#8ff3d9',
   },
 ]
 
@@ -315,6 +342,8 @@ const StatusHUD = ({ profile, localTime, theme, onToggleTheme, onOpenMenu }) => 
     return () => window.removeEventListener('scroll', handleScroll)
   }, [])
 
+  const isMac = typeof window !== 'undefined' && window.navigator.platform.toUpperCase().indexOf('MAC') >= 0
+
   return (
     <aside className="status-hud" aria-live="polite">
       <div className="hud-left">
@@ -336,8 +365,8 @@ const StatusHUD = ({ profile, localTime, theme, onToggleTheme, onOpenMenu }) => 
           <small>scroll</small>
         </div>
         <button className="menu-toggle" type="button" onClick={onOpenMenu} aria-haspopup="dialog">
-          <span>Menu</span>
-          <kbd>⌘K</kbd>
+          <span>Menu</span>&nbsp;
+          <kbd>{isMac ? '⌘' : 'Ctrl'} + K</kbd>
         </button>
         <button className="theme-toggle" type="button" onClick={onToggleTheme}>
           <span>{theme === 'dark' ? 'Light' : 'Dark'} mode</span>
@@ -363,7 +392,6 @@ const SectionHeading = ({ kicker, title, subheading }) => (
 const ProjectCard = ({ project, index }) => {
   const cardRef = useRef(null)
   const [tiltStyle, setTiltStyle] = useState({})
-  const [copyLabel, setCopyLabel] = useState('Copy brief')
 
   const prefersFinePointer = () =>
     typeof window !== 'undefined' && window.matchMedia && window.matchMedia('(pointer: fine)').matches
@@ -386,17 +414,6 @@ const ProjectCard = ({ project, index }) => {
   }
 
   const resetTilt = () => setTiltStyle({})
-
-  const handleCopy = async () => {
-    try {
-      await navigator.clipboard.writeText(project.description)
-      setCopyLabel('Copied!')
-      setTimeout(() => setCopyLabel('Copy brief'), 1800)
-    } catch {
-      setCopyLabel('Copy blocked')
-      setTimeout(() => setCopyLabel('Copy brief'), 2000)
-    }
-  }
 
   return (
     <article
@@ -472,101 +489,112 @@ const ProjectCard = ({ project, index }) => {
         <a className="primary-link" href={project.link} target="_blank" rel="noreferrer">
           Explore case study
         </a>
-        <button type="button" onClick={handleCopy} className="ghost-link">
-          {copyLabel}
-        </button>
       </div>
     </article>
   )
 }
 
-const SkillConsole = ({ skills }) => {
-  const [activeSkill, setActiveSkill] = useState(skills[0])
-  const [keyTrail, setKeyTrail] = useState([])
-  const [hint, setHint] = useState('Press any letter or number key to shuffle focus areas.')
-  const skillCount = skills.length
+const SkillKeycapBoard = ({ skills }) => {
+  const boardRef = useRef(null)
+  const [tilt, setTilt] = useState({ rotateX: 0, rotateY: 0 })
+  const keycaps = useMemo(() => {
+    const captured = new Map()
+    skills.forEach((skill) => {
+      skill.stack.forEach((tech, index) => {
+        if (captured.has(tech)) return
+        captured.set(tech, {
+          tech,
+          icon: techIcons[tech] ?? '◇',
+          origin: skill.label,
+          signal: skill.signal,
+          lane: `Layer ${skill.handle}`,
+          order: index,
+        })
+      })
+    })
+    return Array.from(captured.values())
+  }, [skills])
+  const [activeIndex, setActiveIndex] = useState(0)
+  const safeIndex = Math.min(activeIndex, Math.max(0, keycaps.length - 1))
+  const activeKey = keycaps[safeIndex]
 
-  const routeSkillForKey = useCallback(
-    (key) => {
-      if (!skillCount) return
-      const index = key.charCodeAt(0) % skillCount
-      const nextSkill = skills[index]
-      setActiveSkill(nextSkill)
-      setHint(`Key ${key} routed to ${nextSkill.label}`)
-      setKeyTrail((prev) => [key, ...prev].slice(0, 6))
-    },
-    [skillCount, skills]
-  )
+  const prefersFinePointer = () =>
+    typeof window !== 'undefined' && window.matchMedia && window.matchMedia('(pointer: fine)').matches
 
-  useEffect(() => {
-    const handleKey = (event) => {
-      if (event.metaKey || event.altKey || event.ctrlKey) return
-      const key = event.key.toUpperCase()
-      if (!/^[A-Z0-9]$/.test(key)) return
-      const target = event.target
-      if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable)) {
-        return
-      }
+  const handlePointerMove = (event) => {
+    if (!prefersFinePointer()) return
+    const node = boardRef.current
+    if (!node) return
 
-      event.preventDefault()
-      routeSkillForKey(key)
-    }
-
-    window.addEventListener('keydown', handleKey)
-    return () => window.removeEventListener('keydown', handleKey)
-  }, [routeSkillForKey])
-
-  const handleSkillSelect = (skill, source) => {
-    setActiveSkill(skill)
-    setHint(`${skill.label} locked via ${source}`)
+    const rect = node.getBoundingClientRect()
+    const relativeX = event.clientX - rect.left
+    const relativeY = event.clientY - rect.top
+    const rotateY = ((relativeX - rect.width / 2) / rect.width) * 8
+    const rotateX = ((relativeY - rect.height / 2) / rect.height) * -8
+    setTilt({ rotateX, rotateY })
   }
 
+  const resetTilt = () => setTilt({ rotateX: 0, rotateY: 0 })
+
+  const activeDiscipline = skills.find((skill) => skill.label === activeKey?.origin)
+
   return (
-    <div className="skill-console">
-      <div className="skill-left">
-        <div className="skill-prompt">
-          <p className="kicker">Input playground</p>
-          <h3>Tap any key to rotate capabilities.</h3>
-          <p className="skill-hint" aria-live="polite">
-            {hint}
-          </p>
-        </div>
-
-        <div className="skill-trail" aria-live="polite">
-          {keyTrail.length ? (
-            keyTrail.map((key, index) => <span key={`${key}-${index}`}>{key}</span>)
-          ) : (
-            <span className="trail-placeholder">Awaiting input</span>
-          )}
-        </div>
-
-        <div className="skill-grid">
-          {skills.map((skill) => (
+    <div className="keycap-system">
+      <div
+        ref={boardRef}
+        className="keycap-stage"
+        style={{ transform: `perspective(1100px) rotateX(${tilt.rotateX}deg) rotateY(${tilt.rotateY}deg)` }}
+        onPointerMove={handlePointerMove}
+        onPointerLeave={resetTilt}
+        onPointerUp={resetTilt}
+      >
+        <div className="keycap-grid">
+          {keycaps.map((keycap, index) => (
             <button
-              key={skill.label}
+              key={keycap.tech}
               type="button"
-              className={`skill-chip${activeSkill.label === skill.label ? ' is-active' : ''}`}
-              onClick={() => handleSkillSelect(skill, 'chip tap')}
-              onMouseEnter={() => handleSkillSelect(skill, 'hover cue')}
-              aria-pressed={activeSkill.label === skill.label}
+              className={`keycap${safeIndex === index ? ' is-active' : ''}`}
+              onMouseEnter={() => setActiveIndex(index)}
+              onFocus={() => setActiveIndex(index)}
+              onClick={() => setActiveIndex(index)}
             >
-              <span>{skill.label}</span>
-              <small>{skill.stack.join(' · ')}</small>
+              <span className="keycap-icon" aria-hidden="true">
+                {keycap.icon}
+              </span>
+              <span className="keycap-tech">{keycap.tech}</span>
+              <span className="keycap-lane">{keycap.lane}</span>
             </button>
           ))}
         </div>
+        <div className="keycap-glow" aria-hidden="true" />
       </div>
 
-      <div className="skill-detail" aria-live="polite">
-        <div className="skill-handle">Key {activeSkill.handle}</div>
-        <h3>{activeSkill.label}</h3>
-        <p>{activeSkill.description}</p>
-        <ul className="skill-tags">
-          {activeSkill.stack.map((item) => (
-            <li key={item}>{item}</li>
-          ))}
+      <div className="keycap-detail" aria-live="polite">
+        <p className="kicker">Discipline lock</p>
+        <h3>{activeKey?.origin || 'Capability focus'}</h3>
+        <p>{activeDiscipline?.description || 'Hover or tap any key to preview the playbook I use there.'}</p>
+        <div className="detail-chips">
+          {activeDiscipline?.stack?.length ? (
+            activeDiscipline.stack.map((tech) => <span key={tech}>{tech}</span>)
+          ) : (
+            <span>Awaiting selection</span>
+          )}
+        </div>
+
+        <ul className="keycap-meta">
+          <li>
+            <span>Technology</span>
+            <strong>{activeKey?.tech || '—'}</strong>
+          </li>
+          <li>
+            <span>Icon</span>
+            <strong>{activeKey?.icon || '◇'}</strong>
+          </li>
+          <li>
+            <span>Signal</span>
+            <strong>{activeKey?.signal || 'Select a key'}</strong>
+          </li>
         </ul>
-        <p className="skill-signal">{activeSkill.signal}</p>
       </div>
     </div>
   )
@@ -612,7 +640,7 @@ const SkillBoardSection = ({ skills }) => {
     <section id="lab" className="skill-board">
       <SectionHeading
         kicker="Skill stage"
-        title="3D operating grid"
+        title="Technology grid"
         subheading="A living board highlighting the disciplines in rotation right now."
       />
 
@@ -718,10 +746,11 @@ const HeroSection = ({ profile, localTime, presenceSignals }) => {
   }, [presenceSignals?.length])
 
   const activePresence = presenceSignals?.[presenceIndex]
+  const supportingSignals = presenceSignals?.filter((_, index) => index !== presenceIndex) ?? []
 
   return (
     <section id="hero" className="hero">
-      <div className="hero-copy">
+      <div className="hero-headline">
         <p className="eyebrow">Portfolio | 2025 Edition</p>
         <h1>
           {profile.name}
@@ -735,88 +764,97 @@ const HeroSection = ({ profile, localTime, presenceSignals }) => {
           ))}
         </div>
 
-        <div className="status-card">
-          <div>
-            <p>Currently</p>
-            <strong>{profile.currentMission}</strong>
-          </div>
-          <div>
-            <p>Time in {profile.location}</p>
-            <strong>{localTime}</strong>
-          </div>
-          <div>
-            <p>Availability</p>
-            <strong>{profile.availability}</strong>
-          </div>
-        </div>
-
         <div className="cta-row">
           <a className="primary-cta" href="#portfolio">
             Dive into the work
           </a>
-          <a className="ghost-cta" href="mailto:hello@mohammadnawfal.com">
+          <a className="ghost-cta" href={socialLinks[0].href}>
+            📧{' '}
             Book a micro-sprint
           </a>
         </div>
+      </div>
 
-        <div className="hero-telemetry">
-          <div className="telemetry-card" aria-live="polite">
-            <p className="kicker">Live signal</p>
-            <h4>{activePresence?.label || 'Signal stable'}</h4>
-            <p>{activePresence?.action || 'Visitors are exploring the latest launch systems.'}</p>
-            <div className="telemetry-meta">
-              <span>{activePresence?.time || 'moments ago'}</span>
-              <span>{activePresence?.location || profile.location}</span>
+      <div className="hero-panels">
+        <div className="hero-stack">
+          <div className="status-card">
+            <div>
+              <p>Currently</p>
+              <strong>{profile.currentMission}</strong>
+            </div>
+            <div>
+              <p>Time in {profile.location}</p>
+              <strong>{localTime}</strong>
+            </div>
+            <div>
+              <p>Availability</p>
+              <strong>{profile.availability}</strong>
             </div>
           </div>
 
-          <div className="presence-radar" role="list">
-            {presenceSignals?.map((signal) => (
-              <article key={signal.label} className="presence-card" role="listitem">
-                <div className="presence-header">
-                  <span className="presence-dot" style={{ background: signal.accent, color: signal.accent }} />
-                  <p>{signal.label}</p>
-                  <small>{signal.time}</small>
-                </div>
-                <p className="presence-action">{signal.action}</p>
-                <div className="presence-meta">
-                  <span>{signal.location}</span>
-                  <strong>{signal.strength}</strong>
-                </div>
-              </article>
-            ))}
+          <div className="hero-telemetry">
+            <div className="telemetry-card" aria-live="polite">
+              <p className="kicker">Live signal</p>
+              <h4>{activePresence?.label || 'Signal stable'}</h4>
+              <p>{activePresence?.action || 'Visitors are exploring the latest launch systems.'}</p>
+              <div className="telemetry-meta">
+                <span>{activePresence?.time || 'moments ago'}</span>
+                <span>{activePresence?.location || profile.location}</span>
+              </div>
+            </div>
+
+            {supportingSignals.length ? (
+              <div className="presence-radar" role="list">
+                {supportingSignals.map((signal) => (
+                  <article key={signal.label} className="presence-card" role="listitem">
+                    <div className="presence-header">
+                      <span className="presence-dot" style={{ background: signal.accent, color: signal.accent }} />
+                      <p>{signal.label}</p>
+                      <small>{signal.time}</small>
+                    </div>
+                    <p className="presence-action">{signal.action}</p>
+                    <div className="presence-meta">
+                      <span>{signal.location}</span>
+                      <strong>{signal.strength}</strong>
+                    </div>
+                  </article>
+                ))}
+              </div>
+            ) : (
+              <p className="presence-empty">Signal roster syncing…</p>
+            )}
           </div>
         </div>
-      </div>
 
-      <div
-        ref={heroVisualRef}
-        className="hero-visual"
-        style={{
-          transform: `perspective(1200px) rotateX(${heroMotion.rotateX}deg) rotateY(${heroMotion.rotateY}deg)`,
-        }}
-        onPointerMove={handleHeroPointer}
-        onPointerLeave={resetHeroPointer}
-        onPointerUp={resetHeroPointer}
-      >
-        <div className="orbital-shell">
-          <div className="glow-ring" />
-          <div className="core-card">
-            <p>Since 2017</p>
-            <h3>
-              Building <span>bold</span>
-              <br /> entry points
-            </h3>
-            <p className="microcopy">Crafted from Beirut | shipping worldwide</p>
+        <div
+          ref={heroVisualRef}
+          className="hero-visual"
+          style={{
+            transform: `perspective(1200px) rotateX(${heroMotion.rotateX}deg) rotateY(${heroMotion.rotateY}deg)`,
+          }}
+          onPointerMove={handleHeroPointer}
+          onPointerLeave={resetHeroPointer}
+          onPointerUp={resetHeroPointer}
+        >
+          <div className="orbital-shell">
+            <div className="glow-ring" />
+            <div className="core-card">
+              <p>Since 2017</p>
+              <h3>
+                Building <span>bold</span>
+                <br /> entry points
+              </h3>
+              <p className="microcopy">Crafted from Mosul | shipping worldwide</p>
+            </div>
+            <ul className="metric-stack">
+              {profile.metrics.map((metric) => (
+                <li key={metric.label}>
+                  <span>{metric.label}</span>
+                  <strong>{metric.value}</strong>
+                </li>
+              ))}
+            </ul>
           </div>
-          <ul className="metric-stack">
-            {profile.metrics.map((metric) => (
-              <li key={metric.label}>
-                <span>{metric.label}</span>
-                <strong>{metric.value}</strong>
-              </li>
-            ))}
-          </ul>
         </div>
       </div>
     </section>
@@ -826,16 +864,16 @@ const HeroSection = ({ profile, localTime, presenceSignals }) => {
 const SkillsSection = ({ skills }) => (
   <section id="skills" className="skills">
     <SectionHeading
-      kicker="Skill console"
-      title="Interactive capability matrix"
-      subheading="Hit any key (or tap the chips) to shuffle the disciplines I mix into narrative product launches."
+      kicker="Keycap array"
+      title="Technology keys in orbit"
+      subheading="Each keycap represents a core technology + icon pairing. Tap across the board to preview how it powers launches."
     />
-    <SkillConsole skills={skills} />
+    <SkillKeycapBoard skills={skills} />
   </section>
 )
 
 const StorylineSection = ({ storyBeats }) => {
-  const [activeBeat, setActiveBeat] = useState(storyBeats[0])
+  if (!storyBeats?.length) return null
 
   return (
     <section id="storyline" className="storyline">
@@ -849,10 +887,6 @@ const StorylineSection = ({ storyBeats }) => {
           {storyBeats.map((beat) => (
             <article
               key={beat.year}
-              className={activeBeat.year === beat.year ? 'is-active' : ''}
-              onMouseEnter={() => setActiveBeat(beat)}
-              onFocus={() => setActiveBeat(beat)}
-              tabIndex={0}
             >
               <div className="year-chip">{beat.year}</div>
               <h3>{beat.title}</h3>
@@ -860,13 +894,6 @@ const StorylineSection = ({ storyBeats }) => {
               <p className="impact">{beat.impact}</p>
             </article>
           ))}
-        </div>
-
-        <div className="story-spotlight" aria-live="polite">
-          <p className="kicker">Now exploring</p>
-          <h3>{activeBeat.title}</h3>
-          <p>{activeBeat.description}</p>
-          <p className="impact">{activeBeat.impact}</p>
         </div>
       </div>
     </section>
@@ -900,7 +927,7 @@ const ContactSection = ({ signalNotes, socialLinks, profile }) => (
     <div className="contact-panel">
       <div>
         <p>
-          I sync best with founders, studios, and product leaders who value experimentation, cinematic craft, and fast iteration.
+          I sync best with founders, studios, and product leaders who value experimentation, and fast iteration.
         </p>
         <ul>
           {signalNotes.map((note) => (
@@ -911,7 +938,7 @@ const ContactSection = ({ signalNotes, socialLinks, profile }) => (
           ))}
         </ul>
       </div>
-      <a className="primary-cta" href="mailto:hello@mohammadnawfal.com">
+      <a className="primary-cta" href={socialLinks[0].href}>
         Compose an intro email
       </a>
     </div>
@@ -940,7 +967,7 @@ const GlobalMenu = ({ onClose, sections, socialLinks, theme, onToggleTheme }) =>
   const searchRef = useRef(null)
 
   const emailLink = socialLinks.find((link) => link.href.startsWith('mailto:'))
-  const emailAddress = emailLink ? emailLink.href.replace('mailto:', '') : 'hello@mohammadnawfal.com'
+  const emailAddress = emailLink ? emailLink.href.replace('mailto:', '') : 'mohammadnawfal197@gmail.com'
 
   useEffect(() => {
     const focusTimer = requestAnimationFrame(() => searchRef.current?.focus())
