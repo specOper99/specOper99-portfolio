@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { Analytics } from '@vercel/analytics/react'
 import './App.css'
 
 const profile = {
@@ -1264,6 +1265,7 @@ function App() {
           onToggleTheme={toggleTheme}
         />
       ) : null}
+      <Analytics />
     </div>
   )
 }
