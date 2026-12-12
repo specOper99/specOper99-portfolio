@@ -2,9 +2,34 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <link rel="icon" type="image/svg+xml" href="/vite.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>specoper99</title>
+    <title>Mohammad Nawfal</title>
+    <meta
+      name="description"
+      content="Mohammad Nawfal (specOper99): product manager at FALAQ, software engineer at the University of Mosul, and co-founder of Soft-Y."
+    />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <meta name="theme-color" content="#fcfcfb" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#111111" media="(prefers-color-scheme: dark)" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Amiri&text=%D9%85%D8%AD%D9%85%D8%AF%20%D9%86%D9%88%D9%81%D9%84&display=swap" />
+    <script>
+      // Set the theme before first paint so there is no flash.
+      ;(function () {
+        try {
+          var stored = localStorage.getItem('theme-preference')
+          var theme =
+            stored === 'light' || stored === 'dark'
+              ? stored
+              : matchMedia('(prefers-color-scheme: dark)').matches
+                ? 'dark'
+                : 'light'
+          document.documentElement.dataset.theme = theme
+        } catch (e) {
+          document.documentElement.dataset.theme = 'light'
+        }
+      })()
+    </script>
   </head>
   <body>
     <div id="root"></div>
