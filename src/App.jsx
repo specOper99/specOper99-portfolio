@@ -26,7 +26,7 @@ const projects = [
     note: '2025',
     about: 'Keeps track of the University of Mosul’s researchers and their work. Finished and in use.',
     stack: 'React, Supabase',
-    href: 'https://mosul-research-hub.lovable.app',
+    href: 'https://ris.uomosul.edu.iq',
   },
   {
     name: 'Stocktaking',
@@ -40,7 +40,7 @@ const projects = [
     note: '2022',
     about: 'Property listings app for the Alemtilak real estate company. Built at Soft-Y.',
     stack: 'Flutter, Flask',
-    href: 'https://alemtilak.com',
+    href: 'https://alemtilak.soft-y.org',
   },
 ]
 
