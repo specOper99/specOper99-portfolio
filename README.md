@@ -1,12 +1,15 @@
 ## Personal Landing Page | Mohammad Nawfal
 
-A cinematic, non-linear portfolio experience built with React and Vite. The layout blends ambient gradients, floating navigation, and story-driven sections inspired by boutique creative studios.
+A small, single-column personal site built with React and Vite. Plain system type, a short bio, and lists of projects, work and mentoring. No cards, gradients or animations beyond a soft fade-in on load.
 
 ### Highlights
-- Hero scene with live location time, floating stats, cursor glow, and a pointer-reactive orb for instant personality
-- Interactive timeline spotlight, portfolio tilt cards, and ritual grid all powered by structured data inside `src/App.jsx`
-- Floating navigation rail with scroll progress, backdrop blur, and section-aware highlighting for confident wayfinding
-- Fully responsive design with glassmorphism surfaces, noise overlays, and scroll-triggered ambience
+- One readable column, sized for reading rather than scrolling through effects
+- Light and dark themes (follows the system, with a toggle in the footer), set before first paint
+- Linked projects dim their neighbours on hover so the one you're pointing at stands out
+- Respects `prefers-reduced-motion`
+
+### Contact email
+The email address is read from `src/contact.js`. Put it there, or set `VITE_CONTACT_EMAIL` in your Vercel project's environment variables. While it is empty, the contact line shows only the phone number and profiles.
 
 ### Quick start
 
@@ -24,18 +27,19 @@ npm run lint       # optional code quality pass
 ```
 
 ### Customize your story
-1. Update the `profile`, `storyBeats`, `projects`, `rituals`, and `socialLinks` objects at the top of `src/App.jsx` with your real data.
-2. Adjust colors, gradients, and spacing in `src/App.css`. The CSS uses semantic class names (`hero`, `story-grid`, `project-card`, etc.) so experiments stay straightforward.
+1. Update the `projects`, `work`, `mentoring` and `certificates` arrays and the bio at the top of `src/App.jsx`, and contact details in `src/contact.js`.
+2. Colors and fonts live in `src/index.css` (`--bg`, `--text`, `--text-2`, …); layout is in `src/App.css`.
 3. Drop new media or illustration assets into `src/assets/` and reference them from the React markup if you want richer visuals.
 
 ### Project structure
 
 - `src/App.jsx`: Page layout, motion-friendly data, and component helpers.
-- `src/App.css`: Ambient styling, glass panels, floating nav, and responsive rules.
-- `src/index.css`: Font imports and global resets.
+- `src/contact.js`: Public contact details.
+- `src/App.css`: Component styles and responsive rules.
+- `src/index.css`: Colors (light and dark), base type and resets. The only web font is Amiri for the Arabic name, loaded from `index.html`.
 - `public/`: Static assets served as-is.
 
-Feel free to iterate on the motion language, add Three.js canvases, or wire the data objects to a CMS if you need live editing. This repo focuses on providing a bold, opinionated baseline you can extend quickly.
+Feel free to wire the data arrays to a CMS if you need live editing.
 
 ### Deployment
 
