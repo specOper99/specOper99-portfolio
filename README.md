@@ -1,15 +1,16 @@
 ## Personal Landing Page | Mohammad Nawfal
 
-A small, single-column personal site built with React and Vite. Plain system type, a short bio, and lists of projects, work and mentoring. No cards, gradients or animations beyond a soft fade-in on load.
+A playable portfolio. The top of the page is a small side-scroller: walk through Mosul from 2017 to 2026, step up to each building to read about that job, and collect the five projects floating along the way. The sky goes from night to sunrise as the years pass, with the leaning al-Hadba minaret in the background. Everything in the game is also written out below it as plain, readable cards.
 
 ### Highlights
-- One readable column, sized for reading rather than scrolling through effects
-- Light and dark themes (follows the system, with a toggle in the footer), set before first paint
-- Linked projects dim their neighbours on hover so the one you're pointing at stands out
-- Respects `prefers-reduced-motion`
+- Canvas game with hand-drawn pixel art (`src/pixel.js`), drawn in code with no image files
+- Keyboard (← → / A D to walk, ↑ / W / Space to jump) and on-screen buttons on touch devices
+- A year track to jump straight to any year, or to the contact tower at the end
+- Collected projects are remembered in `localStorage`
+- The game only runs while it's on screen, and calms its ambient motion for `prefers-reduced-motion`
 
 ### Contact email
-The email address is read from `src/contact.js`. Put it there, or set `VITE_CONTACT_EMAIL` in your Vercel project's environment variables. While it is empty, the contact line shows only the phone number and profiles.
+The email address is read from `src/contact.js`. Put it there, or set `VITE_CONTACT_EMAIL` in your Vercel project's environment variables. While it is empty, the email link is left out of the game's contact dialog and the contact section.
 
 ### Quick start
 
@@ -27,16 +28,19 @@ npm run lint       # optional code quality pass
 ```
 
 ### Customize your story
-1. Update the `projects`, `work`, `mentoring` and `certificates` arrays and the bio at the top of `src/App.jsx`, and contact details in `src/contact.js`.
-2. Colors and fonts live in `src/index.css` (`--bg`, `--text`, `--text-2`, …); layout is in `src/App.css`.
+1. Content lives in `src/data.js` (projects, work, mentoring, certificates, and where each sits in the level). Contact details are in `src/contact.js`, and the bio is in `src/App.jsx`.
+2. Game physics and drawing are in `src/Game.jsx`; pixel art in `src/pixel.js`; colors and fonts in `src/index.css`; layout in `src/App.css`.
 3. Drop new media or illustration assets into `src/assets/` and reference them from the React markup if you want richer visuals.
 
 ### Project structure
 
-- `src/App.jsx`: Page layout, motion-friendly data, and component helpers.
+- `src/App.jsx`: Page layout: the game on top, then the readable version.
 - `src/contact.js`: Public contact details.
 - `src/App.css`: Component styles and responsive rules.
-- `src/index.css`: Colors (light and dark), base type and resets. The only web font is Amiri for the Arabic name, loaded from `index.html`.
+- `src/Game.jsx`: The side-scroller (canvas, physics, level, in-game dialogs).
+- `src/data.js`: All content, shared by the game and the readable page.
+- `src/pixel.js`, `src/PixelIcon.jsx`: Pixel-art sprites and icons, for canvas and SVG.
+- `src/index.css`: Colors, base type and resets. Fonts (Pixelify Sans, Rubik, and Amiri for the Arabic name) load from `index.html`.
 - `public/`: Static assets served as-is.
 
 Feel free to wire the data arrays to a CMS if you need live editing.

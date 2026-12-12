@@ -1,27 +1,19 @@
 :root {
-  color-scheme: light;
-  --bg: #fcfcfb;
-  --text: #171717;
-  --text-2: #6b6b6b;
-  --text-3: #9a9a9a;
-  --line: #e9e9e7;
-  --hover: #f3f3f1;
-  --link-line: #c9c9c6;
-
-  --font: ui-sans-serif, -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Roboto, 'Helvetica Neue',
-    Arial, sans-serif;
-  --font-ar: 'Amiri', 'Geeza Pro', 'Noto Naskh Arabic', serif;
-}
-
-:root[data-theme='dark'] {
   color-scheme: dark;
-  --bg: #111111;
-  --text: #ececec;
-  --text-2: #a0a0a0;
-  --text-3: #6f6f6f;
-  --line: #242424;
-  --hover: #1a1a1a;
-  --link-line: #4a4a4a;
+  --night: #12112b;
+  --panel: #1c1a3d;
+  --panel-2: #26234f;
+  --line: #3a3570;
+  --ink: #f3ead8;
+  --muted: #b9b1d2;
+  --dim: #8a83a8;
+  --gold: #ffd27a;
+  --teal: #5ce1c6;
+  --orange: #ff9f43;
+
+  --font: 'Rubik', ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-pixel: 'Pixelify Sans', ui-monospace, monospace;
+  --font-ar: 'Amiri', 'Geeza Pro', 'Noto Naskh Arabic', serif;
 }
 
 *,
@@ -31,31 +23,34 @@
 }
 
 html {
-  background: var(--bg);
+  background: var(--night);
+  scroll-behavior: smooth;
   -webkit-text-size-adjust: 100%;
 }
 
 body {
   margin: 0;
-  background: var(--bg);
-  color: var(--text);
+  background: var(--night);
+  color: var(--ink);
   font-family: var(--font);
-  font-size: 15px;
-  line-height: 1.65;
+  font-size: 16px;
+  line-height: 1.6;
   font-synthesis: none;
-  text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
 
 h1,
 h2,
+h3,
 p,
-ul {
+ul,
+ol {
   margin: 0;
 }
 
-ul {
+ul,
+ol {
   padding: 0;
   list-style: none;
 }
@@ -70,17 +65,20 @@ button {
 }
 
 ::selection {
-  background: var(--text);
-  color: var(--bg);
+  background: var(--gold);
+  color: var(--night);
 }
 
 :focus-visible {
-  outline: 2px solid var(--text);
-  outline-offset: 2px;
-  border-radius: 4px;
+  outline: 2px solid var(--gold);
+  outline-offset: 3px;
 }
 
 @media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
   *,
   *::before,
   *::after {
