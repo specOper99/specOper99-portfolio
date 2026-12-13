@@ -9,6 +9,12 @@ A playable portfolio. The top of the page is a small side-scroller: walk through
 - Collected projects are remembered in `localStorage`
 - The game only runs while it's on screen, and calms its ambient motion for `prefers-reduced-motion`
 
+### Link previews and SEO
+- `index.html` has the page title, description, canonical URL, Open Graph and Twitter tags, and Person structured data (JSON-LD).
+- The share image is `public/og-image.png` (1200×630), a shot of the game's title screen.
+- `npm run build` also runs `scripts/prerender.mjs`, which writes the whole page into `dist/index.html`, so search engines and link previews see the content without running JavaScript.
+- The site address `https://spec-oper99-portfolio.vercel.app` is written in `index.html`, `public/robots.txt` and `public/sitemap.xml`. If you move to your own domain, change it in those three files.
+
 ### Contact email
 The email address is read from `src/contact.js`. Put it there, or set `VITE_CONTACT_EMAIL` in your Vercel project's environment variables. While it is empty, the email link is left out of the game's contact dialog and the contact section.
 

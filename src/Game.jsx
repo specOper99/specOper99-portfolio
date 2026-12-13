@@ -318,7 +318,7 @@ export default function Game({ contactLinks }) {
   const [activeId, setActiveId] = useState(null)
   const [toastId, setToastId] = useState(null)
   const [collected, setCollected] = useState(loadCollected)
-  const [isTouch] = useState(() => window.matchMedia('(pointer: coarse)').matches)
+  const [isTouch] = useState(() => typeof window !== 'undefined' && window.matchMedia('(pointer: coarse)').matches)
 
   useEffect(() => {
     const wrap = wrapRef.current
