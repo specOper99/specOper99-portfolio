@@ -18,11 +18,16 @@
 
 .game {
   position: relative;
-  height: clamp(480px, 100svh, 880px);
+  /* Never taller than the screen, so the controls and the ground stay in view (landscape phones too). */
+  height: min(100svh, 880px);
+  min-height: 300px;
   overflow: hidden;
   background: #0a0d2a;
   user-select: none;
   -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  /* Taps on the canvas shouldn't double-tap-zoom; swiping still scrolls the page. */
+  touch-action: manipulation;
 }
 
 .game-canvas {
@@ -763,6 +768,85 @@
 
   .read {
     padding-top: 64px;
+  }
+}
+
+/* Small phones: a tighter title card. */
+@media (max-width: 380px) and (max-height: 700px) {
+  .title-card {
+    top: 50%;
+    padding: 18px 16px 16px;
+  }
+
+  .title-card h1 {
+    font-size: 28px;
+  }
+
+  .title-how {
+    font-size: 13.5px;
+  }
+
+  .title-keys {
+    display: none;
+  }
+}
+
+/* Short screens (phones held sideways): keep everything inside the frame. */
+@media (max-height: 520px) {
+  .title-card {
+    top: 50%;
+    width: min(520px, calc(100% - 32px));
+    padding: 14px 20px 14px;
+  }
+
+  .title-ar {
+    font-size: 18px;
+  }
+
+  .title-card h1 {
+    font-size: 28px;
+  }
+
+  .title-how,
+  .title-keys {
+    display: none;
+  }
+
+  .title-actions {
+    margin-top: 12px;
+  }
+
+  .hud-top {
+    inset: 10px 16px auto;
+  }
+
+  .dialog {
+    top: 42px;
+    width: min(420px, calc(100% - 32px));
+    padding: 10px 14px;
+  }
+
+  .dialog p {
+    font-size: 13.5px;
+  }
+
+  .dialog-icon {
+    width: 28px;
+    height: 28px;
+  }
+
+  .touch-pad {
+    bottom: 48px;
+  }
+
+  .touch-pad button {
+    width: 52px;
+    height: 46px;
+  }
+
+  .touch-pad .touch-jump {
+    width: 60px;
+    height: 50px;
   }
 }
 
