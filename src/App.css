@@ -850,6 +850,72 @@
   }
 }
 
+/* Touch devices held upright: the controls get their own strip below the playfield,
+   in the empty space under the street, so they never cover the character. */
+@media (orientation: portrait) {
+  .game.has-touch {
+    --deck: 136px;
+  }
+
+  .game.has-touch::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: var(--deck);
+    background: #120f22;
+    border-top: 3px solid #000;
+  }
+
+  .game.has-touch .game-canvas {
+    height: calc(100% - var(--deck));
+  }
+
+  .game.has-touch .hud-bottom {
+    background: transparent;
+    border-top: 1px solid var(--line);
+  }
+
+  .game.has-touch .touch-pad {
+    left: 20px;
+    right: 20px;
+    bottom: 54px;
+    align-items: center;
+  }
+
+  .game.has-touch .touch-pad > div {
+    gap: 14px;
+  }
+
+  .game.has-touch .touch-pad button {
+    width: 64px;
+    height: 56px;
+    font-size: 22px;
+  }
+
+  .game.has-touch .touch-pad .touch-jump {
+    width: 76px;
+    height: 60px;
+  }
+
+  .game.has-touch .title-card {
+    top: calc((100% - var(--deck)) / 2);
+    margin-top: 6px;
+  }
+
+  .game.has-touch .title-keys {
+    display: none;
+  }
+}
+
+/* Sideways, the buttons sit at the edges over the game, clear of the character. */
+@media (orientation: landscape) {
+  .game.has-touch:not(.is-started) .touch-pad {
+    display: none;
+  }
+}
+
 /* ---------- Game extras: secrets and sound ---------- */
 
 .hud-right {
