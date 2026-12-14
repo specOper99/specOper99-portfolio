@@ -71,6 +71,54 @@ export const SPRITES = {
   },
 }
 
+// Variants of the player sprites: eyes shut (blinking, napping) and party sunglasses.
+// Row 3 is the eye row in every frame.
+const withEyes = (sprite, row, extraColors = {}) => ({
+  colors: { ...sprite.colors, ...extraColors },
+  grid: sprite.grid.map((line, i) => (i === 3 ? row : line)),
+})
+const shades = { K: '#0d0d14', G: '#8fe8ff' }
+for (const name of ['idle', 'walk', 'jump']) {
+  SPRITES[`${name}-blink`] = withEyes(SPRITES[name], '..SSSSSS..')
+  SPRITES[`${name}-party`] = withEyes(SPRITES[name], '.KKGKKKGK.', shades)
+}
+
+const catColors = { K: '#e08a3c', S: '#b8652a', E: '#1d3b1d', P: '#ff8fa3', W: '#fff1e0' }
+
+// A sitting street cat, facing left, with two tail positions.
+export const CAT = {
+  down: {
+    colors: catColors,
+    grid: [
+      '.K...K......',
+      '.KK.KK......',
+      '.KKKKK......',
+      '.KEKEK......',
+      '.KWPWK.....K',
+      '..KKK.....K.',
+      '.KKKKK....K.',
+      '.KKSKKK..K..',
+      '.KKSKKKKK...',
+      '.KK.KK.KK...',
+    ],
+  },
+  up: {
+    colors: catColors,
+    grid: [
+      '.K...K......',
+      '.KK.KK......',
+      '.KKKKK....K.',
+      '.KEKEK....K.',
+      '.KWPWK....K.',
+      '..KKK.....K.',
+      '.KKKKK....K.',
+      '.KKSKKK...K.',
+      '.KKSKKKKKK..',
+      '.KK.KK.KK...',
+    ],
+  },
+}
+
 export const ICONS = {
   phone: {
     colors: { K: '#1b1b2a', W: '#f3ead8', O: '#ff7a59' },
@@ -290,6 +338,159 @@ export const ICONS = {
       '.K..........',
       '.K..........',
       'KKK.........',
+      '............',
+    ],
+  },
+  kleicha: {
+    colors: { D: '#7a4a24', Y: '#e8b25e', B: '#5a2e14', L: '#f6d79a' },
+    grid: [
+      '............',
+      '...DDDDDD...',
+      '..DYYLYYYD..',
+      '.DYLBBBBYYD.',
+      '.DYBYYYYBYD.',
+      '.DYBYBBYBYD.',
+      '.DYBYBYYBYD.',
+      '.DYBYYYBBYD.',
+      '.DYYBBBYYYD.',
+      '..DYYYYYYD..',
+      '...DDDDDD...',
+      '............',
+    ],
+  },
+  cat: {
+    colors: catColors,
+    grid: [
+      '............',
+      '.K...K......',
+      '.KK.KK......',
+      '.KKKKK......',
+      '.KEKEK......',
+      '.KWPWK....K.',
+      '..KKK....K..',
+      '.KKKKK...K..',
+      '.KKSKKK..K..',
+      '.KKSKKKKK...',
+      '.KK.KK.KK...',
+      '............',
+    ],
+  },
+  pc: {
+    colors: { K: '#cfc6ae', G: '#8f8a7a', B: '#14261c', T: '#5ce1c6' },
+    grid: [
+      '............',
+      '.KKKKKKKKKK.',
+      '.KGGGGGGGGK.',
+      '.KGBBBBBBGK.',
+      '.KGBTBBBBGK.',
+      '.KGBBTTBBGK.',
+      '.KGBBBBBBGK.',
+      '.KGGGGGGGGK.',
+      '.KKKKKKKKKK.',
+      '....KKKK....',
+      '..KKKKKKKK..',
+      '............',
+    ],
+  },
+  shades: {
+    colors: { K: '#0d0d14', G: '#8fe8ff', F: '#ff6bd6' },
+    grid: [
+      '............',
+      '............',
+      '............',
+      'KKKKKKKKKKKK',
+      'KKKGKKKKKGKK',
+      '.KKKKK.KKKK.',
+      '..KKK...KK..',
+      '............',
+      '.F...F...F..',
+      '...F...F....',
+      '............',
+      '............',
+    ],
+  },
+  minaret: {
+    colors: { K: '#c9a27a', B: '#8a6a4a', Y: '#ffd27a' },
+    grid: [
+      '.......Y....',
+      '.......K....',
+      '......KKK...',
+      '......KBK...',
+      '......KK....',
+      '.....KKK....',
+      '.....KBK....',
+      '.....KK.....',
+      '....KKK.....',
+      '....KBK.....',
+      '...KKKKK....',
+      '..KKKKKKK...',
+    ],
+  },
+  zzz: {
+    colors: { K: '#bcd0ff', M: '#ffd27a' },
+    grid: [
+      '............',
+      '......KKKK..',
+      '.MM......K..',
+      'M.......K...',
+      'M......K....',
+      'M.....KKKK..',
+      '.MM.........',
+      '.....KKK....',
+      '.......K....',
+      '......K.....',
+      '.....KKK....',
+      '............',
+    ],
+  },
+  star: {
+    colors: { Y: '#ffd27a', W: '#fff3c4' },
+    grid: [
+      '............',
+      '.....YY.....',
+      '.....YY.....',
+      '....YYYY....',
+      'YYYYYWYYYYYY',
+      '.YYYYYYYYYY.',
+      '..YYYYYYYY..',
+      '...YYYYYY...',
+      '...YYYYYY...',
+      '..YYY..YYY..',
+      '..YY....YY..',
+      '............',
+    ],
+  },
+  sound: {
+    colors: { K: '#f3ead8', A: '#5ce1c6' },
+    grid: [
+      '............',
+      '.....K......',
+      '....KK...A..',
+      '.KKKKK....A.',
+      '.KKKKK.A..A.',
+      '.KKKKK..A.A.',
+      '.KKKKK..A.A.',
+      '.KKKKK.A..A.',
+      '.KKKKK....A.',
+      '....KK...A..',
+      '.....K......',
+      '............',
+    ],
+  },
+  mute: {
+    colors: { K: '#f3ead8', R: '#ff6b81' },
+    grid: [
+      '............',
+      '.....K......',
+      '....KK......',
+      '.KKKKK......',
+      '.KKKKK.R...R',
+      '.KKKKK..R.R.',
+      '.KKKKK...R..',
+      '.KKKKK..R.R.',
+      '.KKKKK.R...R',
+      '....KK......',
+      '.....K......',
       '............',
     ],
   },

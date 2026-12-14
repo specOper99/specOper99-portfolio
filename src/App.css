@@ -765,3 +765,53 @@
     padding-top: 64px;
   }
 }
+
+/* ---------- Game extras: secrets and sound ---------- */
+
+.hud-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.hud-secrets {
+  color: var(--ink);
+  animation: pop-in-badge 0.4s steps(4) both;
+}
+
+@keyframes pop-in-badge {
+  from {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+}
+
+.hud-sound {
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 26px;
+  padding: 0;
+  border: 0;
+  background: rgb(18 17 43 / 0.7);
+  cursor: pointer;
+}
+
+.hud-sound:hover {
+  background: var(--panel-2);
+}
+
+.hud-sound:focus-visible {
+  outline: 2px solid var(--teal);
+  outline-offset: 2px;
+}
+
+.dialog.is-secret {
+  --frame: var(--gold);
+}
+
+.dialog.is-secret .dialog-kicker {
+  color: var(--teal);
+}
