@@ -619,7 +619,8 @@ export default function Game({ contactLinks }) {
     }
 
     const resize = () => {
-      const rect = wrap.getBoundingClientRect()
+      // Measure the canvas itself: on portrait phones it stops above the touch controls.
+      const rect = canvas.getBoundingClientRect()
       const dpr = Math.min(window.devicePixelRatio || 1, 2)
       const pxW = Math.max(1, Math.round(rect.width * dpr))
       const pxH = Math.max(1, Math.round(rect.height * dpr))
@@ -1239,7 +1240,7 @@ export default function Game({ contactLinks }) {
     const onVisibility = () => syncLoop()
 
     io.observe(wrap)
-    ro.observe(wrap)
+    ro.observe(canvas)
     window.addEventListener('keydown', onKeyDown)
     window.addEventListener('keyup', onKeyUp)
     window.addEventListener('blur', releaseKeys)
@@ -1385,7 +1386,12 @@ export default function Game({ contactLinks }) {
   }
 
   return (
-    <section id="top" className="game" ref={wrapRef} aria-label="Career game. The same content is written out below.">
+    <section
+      id="top"
+      className={`game${isTouch ? ' has-touch' : ''}${started ? ' is-started' : ''}`}
+      ref={wrapRef}
+      aria-label="Career game. The same content is written out below."
+    >
       <canvas ref={canvasRef} className="game-canvas" aria-hidden="true" />
 
       <div className="hud-top">
@@ -1471,7 +1477,7 @@ export default function Game({ contactLinks }) {
         </div>
       </div>
 
-      {isTouch && started ? (
+      {isTouch ? (
         <div className="touch-pad">
           <div>
             <button type="button" aria-label="Walk left" {...hold('left')}>
