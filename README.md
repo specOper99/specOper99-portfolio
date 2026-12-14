@@ -7,6 +7,7 @@ A playable portfolio. The top of the page is a small side-scroller: walk through
 - Keyboard (← → / A D to walk, ↑ / W / Space to jump) and on-screen buttons on touch devices
 - A year track to jump straight to any year, or to the contact tower at the end
 - Collected projects are remembered in `localStorage`
+- Little touches: chiptune sound effects made with Web Audio (with a mute button), dust, squash and stretch, birds, a boat on the Tigris, shooting stars, and a few hidden secrets (no spoilers here; the list is in `SECRETS` in `src/Game.jsx`)
 - The game only runs while it's on screen, and calms its ambient motion for `prefers-reduced-motion`
 
 ### Link previews and SEO

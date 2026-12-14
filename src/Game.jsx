@@ -9,8 +9,9 @@ import {
   work,
   yearX,
 } from './data.js'
-import { ICONS, SPRITES, art } from './pixel.js'
+import { CAT, ICONS, SPRITES, art } from './pixel.js'
 import PixelIcon from './PixelIcon.jsx'
+import { createSound } from './sound.js'
 
 // ---------- Tuning (per 1/60 s step, in world pixels) ----------
 const GRAVITY = 0.32
@@ -36,12 +37,73 @@ const items = projects.map((project) => {
   return { id: project.id, icon: project.icon, x: project.x, y: top.y - 16 }
 })
 
-const loadCollected = () => {
+// ---------- Secrets ----------
+const SECRETS_KEY = 'portfolio-secrets'
+const SOUND_KEY = 'portfolio-sound'
+const WORLD_START = -200 // the world quietly carries on left of 2017
+const DESK_X = -160
+const CAT_X = 560
+const KLEICHA = { x: 3340, y: -136 }
+const clouds = [{ x: 3322, y: -120, w: 36 }]
+const solids = [...platforms, ...clouds]
+const KONAMI = ['ArrowUp', 'ArrowUp', 'ArrowDown', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'ArrowLeft', 'ArrowRight', 'b', 'a']
+const DISCO = ['#ff6bd6', '#5ce1c6', '#ffd27a', '#8f7bea']
+
+const SECRETS = [
+  {
+    id: 'before',
+    icon: 'pc',
+    title: 'Before 2017',
+    text: 'Mostly taking the family PC apart to see how it worked. It usually went back together.',
+  },
+  {
+    id: 'cat',
+    icon: 'cat',
+    title: 'Street cat',
+    text: 'Every street in Mosul has one. This one approves of your career choices.',
+  },
+  {
+    id: 'hadba',
+    icon: 'minaret',
+    title: 'Al-Hadba',
+    text: 'Mosul’s “hunchback” minaret has leaned since the 1100s. Destroyed in 2017 and rebuilt since, lean and all.',
+  },
+  {
+    id: 'kleicha',
+    icon: 'kleicha',
+    title: 'Kleicha',
+    text: 'Date-filled cookies: the real fuel behind every release. Found above the clouds, like most good ideas.',
+  },
+  {
+    id: 'nap',
+    icon: 'zzz',
+    title: 'Power nap',
+    text: 'You stood still long enough for a nap. Honestly, fair.',
+  },
+  {
+    id: 'party',
+    icon: 'shades',
+    title: 'Party mode',
+    text: 'Old cheat codes never die. Sunglasses stay on for the rest of the visit.',
+  },
+]
+
+// Safe on the server too: no localStorage there, so these fall back to defaults.
+const loadList = (key, valid) => {
   try {
-    const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]')
-    return Array.isArray(saved) ? saved.filter((id) => projects.some((p) => p.id === id)) : []
+    const saved = JSON.parse(localStorage.getItem(key) || '[]')
+    return Array.isArray(saved) ? saved.filter((id) => valid.includes(id)) : []
   } catch {
     return []
+  }
+}
+const loadCollected = () => loadList(STORAGE_KEY, projects.map((p) => p.id))
+const loadSecrets = () => loadList(SECRETS_KEY, SECRETS.map((secret) => secret.id))
+const loadSoundOn = () => {
+  try {
+    return localStorage.getItem(SOUND_KEY) !== 'off'
+  } catch {
+    return true
   }
 }
 
@@ -151,7 +213,7 @@ const palm = (ctx, sx, baseY, color, sway) => {
   })
 }
 
-const drawBuilding = (ctx, stop, sx, groundY, active, time) => {
+const drawBuilding = (ctx, stop, sx, groundY, active, time, disco) => {
   const { w, h, body, roof, glass } = stop.building
   const top = groundY - h
   const x = Math.round(sx)
@@ -186,7 +248,7 @@ const drawBuilding = (ctx, stop, sx, groundY, active, time) => {
     for (let wx = x + 5; wx < x + w - 6; wx += 7) {
       for (let wy = top + 6; wy < doorTop - 12; wy += 7) {
         const lit = active || rand() < 0.35
-        ctx.fillStyle = lit ? '#ffd27a' : '#1e3440'
+        ctx.fillStyle = disco ? DISCO[(wx + wy + Math.floor(time / 6)) % 4] : lit ? '#ffd27a' : '#1e3440'
         ctx.fillRect(wx, wy, 5, 5)
       }
     }
@@ -194,7 +256,7 @@ const drawBuilding = (ctx, stop, sx, groundY, active, time) => {
     for (let wx = x + 6; wx < x + w - 8; wx += 10) {
       for (let wy = top + 8; wy < doorTop - 12; wy += 11) {
         const lit = active || rand() < 0.4
-        ctx.fillStyle = lit ? '#ffd27a' : 'rgba(10,8,30,0.55)'
+        ctx.fillStyle = disco ? DISCO[(wx + wy + Math.floor(time / 6)) % 4] : lit ? '#ffd27a' : 'rgba(10,8,30,0.55)'
         ctx.fillRect(wx, wy, 5, 6)
       }
     }
@@ -286,6 +348,88 @@ const drawContact = (ctx, sx, groundY, active, time) => {
   text(ctx, label, x + 18 - tw / 2, groundY - 35, active ? '#ffd27a' : '#d9cfe6')
 }
 
+// Before 2017: a desk, a chunky old PC and a chair.
+const drawDesk = (ctx, sx, groundY, time) => {
+  const x = Math.round(sx)
+  ctx.fillStyle = '#7a4f3a'
+  ctx.fillRect(x, groundY - 16, 44, 3)
+  ctx.fillRect(x + 2, groundY - 13, 2, 13)
+  ctx.fillRect(x + 40, groundY - 13, 2, 13)
+  ctx.drawImage(art('icon-pc', ICONS.pc), x + 14, groundY - 28)
+  // the screen flickers like an old CRT
+  ctx.fillStyle = Math.floor(time / 20) % 3 ? '#5ce1c6' : '#3aa892'
+  ctx.fillRect(x + 18, groundY - 24, 1, 1)
+  ctx.fillStyle = '#4a3f78'
+  ctx.fillRect(x + 50, groundY - 10, 10, 2)
+  ctx.fillRect(x + 58, groundY - 22, 2, 12)
+  ctx.fillRect(x + 51, groundY - 8, 1, 8)
+  ctx.fillRect(x + 58, groundY - 8, 1, 8)
+}
+
+// A little sign by the start, hinting that left is worth a look.
+const drawSignpost = (ctx, sx, groundY) => {
+  const x = Math.round(sx)
+  ctx.fillStyle = '#7a4f3a'
+  ctx.fillRect(x + 5, groundY - 16, 2, 16)
+  ctx.fillStyle = '#c9935a'
+  ctx.fillRect(x, groundY - 20, 14, 7)
+  ctx.fillRect(x - 2, groundY - 18, 2, 3)
+  text(ctx, '?', x + 5, groundY - 21, '#2a1d18')
+}
+
+const drawCat = (ctx, sx, groundY, time) => {
+  const frame = Math.floor(time / 40) % 2 ? 'up' : 'down'
+  ctx.drawImage(art(`cat-${frame}`, CAT[frame]), Math.round(sx), groundY - 10)
+}
+
+const drawCloud = (ctx, sx, sy, w, alpha) => {
+  ctx.globalAlpha = alpha
+  ctx.fillStyle = '#f3ead8'
+  ctx.fillRect(Math.round(sx), sy, w, 4)
+  ctx.fillRect(Math.round(sx + 3), sy - 3, 11, 3)
+  ctx.fillRect(Math.round(sx + 16), sy - 5, 13, 5)
+  ctx.fillRect(Math.round(sx + 2), sy + 4, w - 4, 2)
+  ctx.globalAlpha = 1
+}
+
+// A small boat drifting on the Tigris.
+const drawBoat = (ctx, sx, y, color, lamp) => {
+  const x = Math.round(sx)
+  ctx.fillStyle = color
+  ctx.fillRect(x, y, 18, 2)
+  ctx.fillRect(x + 2, y + 2, 14, 1)
+  ctx.fillRect(x + 8, y - 12, 1, 12)
+  for (let i = 0; i < 10; i += 1) ctx.fillRect(x + 9, y - 12 + i, Math.ceil(i * 0.7), 1)
+  if (lamp) {
+    ctx.fillStyle = '#ffd27a'
+    ctx.fillRect(x + 15, y - 2, 1, 1)
+  }
+}
+
+const HEART = ['.X.X.', 'XXXXX', '.XXX.', '..X..']
+const drawHeart = (ctx, x, y) => {
+  HEART.forEach((row, ry) => {
+    for (let rx = 0; rx < row.length; rx += 1) if (row[rx] === 'X') ctx.fillRect(x + rx - 2, y + ry, 1, 1)
+  })
+}
+
+// A bird: wings up or wings down.
+const drawBird = (ctx, x, y, up) => {
+  const bx = Math.round(x)
+  const by = Math.round(y)
+  if (up) {
+    ctx.fillRect(bx - 3, by - 1, 1, 1)
+    ctx.fillRect(bx + 3, by - 1, 1, 1)
+    ctx.fillRect(bx - 2, by, 1, 1)
+    ctx.fillRect(bx + 2, by, 1, 1)
+    ctx.fillRect(bx - 1, by + 1, 3, 1)
+  } else {
+    ctx.fillRect(bx - 3, by, 3, 1)
+    ctx.fillRect(bx + 1, by, 3, 1)
+    ctx.fillRect(bx, by + 1, 1, 1)
+  }
+}
+
 const makeGroundTile = () => {
   const tile = document.createElement('canvas')
   tile.width = 16
@@ -307,6 +451,15 @@ const makeGroundTile = () => {
   return tile
 }
 
+// Screen x of each minaret copy in the parallax layer.
+const MINARET_SPACING = 820
+const minaretXs = (cam, vw) => {
+  const offset = -((cam * 0.35) % MINARET_SPACING)
+  const xs = []
+  for (let mx = offset - MINARET_SPACING; mx < vw + 60; mx += MINARET_SPACING) xs.push(mx + 260)
+  return xs
+}
+
 // ---------- Component ----------
 
 export default function Game({ contactLinks }) {
@@ -314,10 +467,13 @@ export default function Game({ contactLinks }) {
   const canvasRef = useRef(null)
   const markerRef = useRef(null)
   const apiRef = useRef(null)
+  const soundRef = useRef(null)
   const [started, setStarted] = useState(false)
   const [activeId, setActiveId] = useState(null)
   const [toastId, setToastId] = useState(null)
   const [collected, setCollected] = useState(loadCollected)
+  const [secrets, setSecrets] = useState(loadSecrets)
+  const [soundOn, setSoundOn] = useState(loadSoundOn)
   const [isTouch] = useState(() => typeof window !== 'undefined' && window.matchMedia('(pointer: coarse)').matches)
 
   useEffect(() => {
@@ -326,6 +482,9 @@ export default function Game({ contactLinks }) {
     const ctx = canvas.getContext('2d')
     const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
     const groundTile = makeGroundTile()
+    const sound = createSound()
+    sound.setEnabled(loadSoundOn())
+    soundRef.current = sound
     let groundPattern = null
 
     const s = {
@@ -342,8 +501,21 @@ export default function Game({ contactLinks }) {
       reachedEnd: false,
       fireworks: 0,
       collected: new Set(loadCollected()),
+      secrets: new Set(loadSecrets()),
+      squash: { kind: null, t: 0 },
+      idle: 0,
+      catLove: 0,
+      party: false,
+      partyUntil: 0,
+      taps: [],
+      konami: [],
       particles: [],
+      popups: [],
+      birds: [],
+      nextBirds: 240,
+      shooters: [],
       stars: [],
+      groundY: 200,
       view: { scale: 3, w: 400, h: 260 },
       inView: false,
       visible: false,
@@ -353,6 +525,7 @@ export default function Game({ contactLinks }) {
     }
 
     const begin = () => {
+      sound.unlock()
       if (s.started) return
       s.started = true
       setStarted(true)
@@ -372,6 +545,77 @@ export default function Game({ contactLinks }) {
           size: Math.random() < 0.3 ? 2 : 1,
         })
       }
+    }
+
+    const popup = (x, y, label, color = '#ffd27a') => s.popups.push({ x, y, label, color, life: 70 })
+
+    const hearts = () => {
+      for (let i = 0; i < 3; i += 1) {
+        s.particles.push({
+          x: CAT_X + 3 + i * 3,
+          y: -13,
+          vx: (i - 1) * 0.2,
+          vy: -0.45 - i * 0.12,
+          g: -0.003,
+          life: 75,
+          color: '#ff6b81',
+          kind: 'heart',
+        })
+      }
+    }
+
+    const confetti = (count) => {
+      const colors = ['#ffd27a', '#5ce1c6', '#ff6bd6', '#ff9f43', '#8f7bea', '#f3ead8']
+      for (let i = 0; i < count; i += 1) {
+        s.particles.push({
+          x: s.cam + Math.random() * s.view.w,
+          y: -s.groundY - Math.random() * 60,
+          vx: (Math.random() - 0.5) * 0.5,
+          vy: 0.35 + Math.random() * 0.5,
+          g: 0.003,
+          drag: 1,
+          life: 260 + Math.random() * 80,
+          color: colors[i % colors.length],
+          kind: 'confetti',
+          phase: Math.random() * 60,
+        })
+      }
+    }
+
+    const save = (key, set) => {
+      try {
+        localStorage.setItem(key, JSON.stringify([...set]))
+      } catch {
+        /* storage can be blocked */
+      }
+    }
+
+    const showToast = (id, frames) => {
+      s.toastId = id
+      s.toastUntil = s.time + frames
+      setToastId(id)
+    }
+
+    // Returns false if this secret was already found, so callers can do something smaller.
+    const findSecret = (id, x, y) => {
+      if (s.secrets.has(id)) return false
+      begin()
+      s.secrets.add(id)
+      save(SECRETS_KEY, s.secrets)
+      setSecrets([...s.secrets])
+      sound.play('secret')
+      burst(x, y, ['#ffd27a', '#fff3c4', '#ff9f43'], 24, 2)
+      popup(x, y - 12, 'Secret!')
+      showToast(`secret:${id}`, 420)
+      return true
+    }
+
+    const startParty = () => {
+      const p = s.player
+      s.party = true
+      s.partyUntil = s.time + 480
+      if (!reduceMotion) confetti(90)
+      if (!findSecret('party', p.x + PLAYER_W / 2, p.y)) sound.play('fanfare')
     }
 
     const resize = () => {
@@ -422,17 +666,21 @@ export default function Game({ contactLinks }) {
         s.buffer = 0
         s.coyote = 0
         p.onGround = false
+        s.squash = { kind: 'stretch', t: 8 }
+        sound.play('jump')
         if (!reduceMotion) burst(p.x + PLAYER_W / 2, p.y + PLAYER_H, ['#c9935a', '#a8774e'], 6, 0.8)
       }
       if (!k.jump && p.vy < -2) p.vy = -2
       p.vy = Math.min(p.vy + GRAVITY, 7)
 
-      p.x = clamp(p.x + p.vx, 0, WORLD_WIDTH - PLAYER_W)
+      p.x = clamp(p.x + p.vx, WORLD_START + 10, WORLD_WIDTH - PLAYER_W)
       const prevBottom = p.y + PLAYER_H
+      const fall = p.vy
+      const wasOnGround = p.onGround
       p.y += p.vy
       p.onGround = false
       if (p.vy >= 0) {
-        for (const pl of platforms) {
+        for (const pl of solids) {
           const overX = p.x + PLAYER_W > pl.x + 1 && p.x < pl.x + pl.w - 1
           if (overX && prevBottom <= pl.y + 0.01 && p.y + PLAYER_H >= pl.y) {
             p.y = pl.y - PLAYER_H
@@ -447,28 +695,71 @@ export default function Game({ contactLinks }) {
           p.onGround = true
         }
       }
+      if (p.onGround && !wasOnGround && fall > 2.2) {
+        s.squash = { kind: 'squash', t: 7 }
+        sound.play('land')
+        if (!reduceMotion) burst(p.x + PLAYER_W / 2, p.y + PLAYER_H, ['#c9935a', '#a8774e'], 8, 0.9)
+      }
+      if (s.squash.t > 0) s.squash.t -= 1
       p.anim += Math.abs(p.vx) * 0.09
 
-      // Collect projects
+      // Running kicks up a little dust.
+      if (!reduceMotion && p.onGround && Math.abs(p.vx) > 1.6 && s.time % 8 === 0) {
+        s.particles.push({
+          x: p.x + PLAYER_W / 2 - p.face * 4,
+          y: p.y + PLAYER_H - 1,
+          vx: -p.face * 0.3,
+          vy: -0.25,
+          g: 0,
+          life: 22,
+          color: '#c9935a',
+          size: 1,
+        })
+      }
+
       const pcx = p.x + PLAYER_W / 2
       const pcy = p.y + PLAYER_H / 2
+
+      // Stand still long enough and you nod off.
+      const busy = dir !== 0 || k.jump || !p.onGround
+      s.idle = busy || !s.started ? 0 : s.idle + 1
+      if (s.idle > 600 && s.idle % 45 === 0) popup(pcx + 5, p.y - 2, 'z', '#bcd0ff')
+      if (s.idle === 1200) findSecret('nap', pcx, p.y)
+
+      // Collect projects
       for (const item of items) {
         if (s.collected.has(item.id)) continue
         if (Math.abs(pcx - item.x) < 11 && Math.abs(pcy - item.y) < 13) {
           s.collected.add(item.id)
+          save(STORAGE_KEY, s.collected)
           const list = [...s.collected]
-          try {
-            localStorage.setItem(STORAGE_KEY, JSON.stringify(list))
-          } catch {
-            /* storage can be blocked */
-          }
           setCollected(list)
           burst(item.x, item.y, ['#ffd27a', '#5ce1c6', '#ff9f43', '#f3ead8'], 20, 2)
-          s.toastId = item.id
-          s.toastUntil = s.time + 300
-          setToastId(item.id)
+          if (list.length === projects.length) {
+            popup(item.x, item.y - 12, 'All 5!')
+            sound.play('fanfare')
+            if (!reduceMotion) confetti(70)
+          } else {
+            popup(item.x, item.y - 12, '+1')
+            sound.play('collect')
+          }
+          showToast(item.id, 300)
         }
       }
+
+      // Secrets you walk into
+      if (!s.secrets.has('kleicha') && Math.abs(pcx - KLEICHA.x) < 11 && Math.abs(pcy - KLEICHA.y) < 13) {
+        findSecret('kleicha', KLEICHA.x, KLEICHA.y)
+      }
+      if (pcx < DESK_X + 50) findSecret('before', DESK_X + 22, -30)
+      const byCat = Math.abs(pcx - (CAT_X + 6)) < 16 && p.onGround && Math.abs(p.vx) < 0.3 && p.y > -20
+      s.catLove = byCat ? s.catLove + 1 : 0
+      if (s.catLove === 40 || (s.catLove > 40 && (s.catLove - 40) % 160 === 0)) {
+        hearts()
+        sound.play('meow')
+        findSecret('cat', CAT_X + 6, -16)
+      }
+
       if (s.toastId && s.time > s.toastUntil) {
         s.toastId = null
         setToastId(null)
@@ -488,6 +779,7 @@ export default function Game({ contactLinks }) {
       if (here !== s.activeId) {
         s.activeId = here
         setActiveId(here)
+        if (here) sound.play('door')
         if (here && s.toastId) {
           s.toastId = null
           setToastId(null)
@@ -501,6 +793,7 @@ export default function Game({ contactLinks }) {
       if (s.fireworks > 0) {
         s.fireworks -= 1
         if (s.fireworks % 28 === 0) {
+          sound.play('pop')
           burst(
             CONTACT_X - 60 + Math.random() * 140,
             -110 - Math.random() * 60,
@@ -510,22 +803,60 @@ export default function Game({ contactLinks }) {
           )
         }
       }
+      if (s.party && s.time < s.partyUntil && !reduceMotion && s.time % 24 === 0) confetti(5)
 
       s.particles = s.particles.filter((pt) => {
         pt.x += pt.vx
+        if (pt.kind === 'confetti') pt.x += Math.sin((s.time + pt.phase) * 0.06) * 0.25
         pt.y += pt.vy
-        pt.vy += 0.06
-        pt.vx *= 0.98
+        pt.vy += pt.g ?? 0.06
+        pt.vx *= pt.drag ?? 0.98
         pt.life -= 1
-        return pt.life > 0
+        return pt.life > 0 && pt.y < 20
+      })
+      s.popups = s.popups.filter((pop) => {
+        pop.y -= 0.35
+        pop.life -= 1
+        return pop.life > 0
       })
 
-      // Camera eases toward the player.
-      const target = clamp(p.x + PLAYER_W / 2 - s.view.w * 0.42, 0, Math.max(0, WORLD_WIDTH - s.view.w))
+      // Ambient life: birds, and the odd shooting star while it's still night.
+      if (!reduceMotion) {
+        if (s.time >= s.nextBirds) {
+          const way = Math.random() < 0.5 ? 1 : -1
+          const count = 3 + Math.floor(Math.random() * 3)
+          const baseY = 22 + Math.random() * 50
+          const startX = way > 0 ? -16 : s.view.w + 16
+          const speed = 0.5 + Math.random() * 0.15
+          for (let i = 0; i < count; i += 1) {
+            s.birds.push({ x: startX - way * i * 9, y: baseY + (i % 2) * 4 + i * 2, vx: way * speed, phase: i * 7 })
+          }
+          s.nextBirds = s.time + 900 + Math.random() * 900
+        }
+        s.birds = s.birds.filter((bird) => {
+          bird.x += bird.vx
+          bird.y += Math.sin((s.time + bird.phase) * 0.05) * 0.08
+          return bird.x > -80 && bird.x < s.view.w + 80
+        })
+        const night = clamp(1 - (s.cam / Math.max(1, WORLD_WIDTH - s.view.w)) * 1.35, 0, 1)
+        if (night > 0.4 && Math.random() < 1 / 480) {
+          s.shooters.push({ x: s.view.w * (0.3 + Math.random() * 0.7), y: 8 + Math.random() * 40, life: 32 })
+        }
+        s.shooters = s.shooters.filter((star) => {
+          star.x -= 3.2
+          star.y += 1.3
+          star.life -= 1
+          return star.life > 0
+        })
+      }
+
+      // Camera eases toward the player. It only follows past the start if you go looking.
+      const minCam = p.x < 40 ? WORLD_START : 0
+      const target = clamp(p.x + PLAYER_W / 2 - s.view.w * 0.42, minCam, Math.max(0, WORLD_WIDTH - s.view.w))
       s.cam += (target - s.cam) * 0.12
 
       if (markerRef.current) {
-        markerRef.current.style.left = `${(pcx / WORLD_WIDTH) * 100}%`
+        markerRef.current.style.left = `${(clamp(pcx, 0, WORLD_WIDTH) / WORLD_WIDTH) * 100}%`
       }
     }
 
@@ -535,7 +866,9 @@ export default function Game({ contactLinks }) {
       ctx.imageSmoothingEnabled = false
       const cam = Math.round(s.cam)
       const groundY = Math.round(vh - Math.max(40, vh * 0.16))
+      s.groundY = groundY
       const t = clamp(s.cam / Math.max(1, WORLD_WIDTH - vw), 0, 1)
+      const disco = s.party && s.time < s.partyUntil
 
       // Sky: night in 2017, sunrise by 2026.
       const sky = ctx.createLinearGradient(0, 0, 0, groundY)
@@ -552,6 +885,13 @@ export default function Game({ contactLinks }) {
           ctx.fillStyle = '#f3ead8'
           const sx = (((star.x - cam * 0.03) % vw) + vw) % vw
           ctx.fillRect(Math.round(sx), Math.round(star.y), star.big ? 2 : 1, star.big ? 2 : 1)
+        }
+        ctx.fillStyle = '#fff3c4'
+        for (const star of s.shooters) {
+          for (let j = 0; j < 7; j += 1) {
+            ctx.globalAlpha = starAlpha * (star.life / 32) * (1 - j / 7)
+            ctx.fillRect(Math.round(star.x + j * 2.4), Math.round(star.y - j), 2, 1)
+          }
         }
         ctx.globalAlpha = 1
       }
@@ -572,6 +912,10 @@ export default function Game({ contactLinks }) {
         ctx.globalAlpha = 1
         disc(ctx, sunX, sunY, 13, '#ffd27a')
       }
+
+      // Birds
+      ctx.fillStyle = mix('#05040f', '#3a2440', t)
+      for (const bird of s.birds) drawBird(ctx, bird.x, bird.y, Math.floor((s.time + bird.phase) / 9) % 2 === 0)
 
       // Far city
       const far = mix('#1b1940', '#6a4f78', t)
@@ -604,14 +948,12 @@ export default function Game({ contactLinks }) {
       // Mid layer: the minaret and mosque domes.
       const mid = mix('#2b2752', '#8b5e6c', t)
       const band = mix('#3a3566', '#b07a74', t)
-      const midSpacing = 820
-      const midOffset = -((cam * 0.35) % midSpacing)
-      for (let mx = midOffset - midSpacing; mx < vw + 60; mx += midSpacing) {
+      for (const mx of minaretXs(cam, vw)) {
         ctx.fillStyle = mid
-        minaret(ctx, mx + 260, groundY - 8, mid, band)
+        minaret(ctx, mx, groundY - 8, mid, band)
       }
 
-      // Tigris
+      // Tigris, with a boat drifting along
       ctx.fillStyle = mix('#151b40', '#c9867a', t)
       ctx.fillRect(0, groundY - 9, vw, 9)
       ctx.fillStyle = mix('#2a3570', '#ffd0a0', t)
@@ -619,6 +961,9 @@ export default function Game({ contactLinks }) {
         const rx = (((i * 53 - cam * 0.5 + s.time * (reduceMotion ? 0 : 0.15)) % vw) + vw) % vw
         ctx.fillRect(Math.round(rx), groundY - 7 + (i % 3) * 2, 4 + (i % 3) * 2, 1)
       }
+      const loop = vw + 300
+      const boatX = ((((500 - cam * 0.5 + s.time * (reduceMotion ? 0 : 0.1)) % loop) + loop) % loop) - 150
+      drawBoat(ctx, boatX, groundY - 6, mix('#120f26', '#4a3048', t), t < 0.6)
 
       // Palms along the bank
       const palmColor = mix('#151233', '#4a3048', t)
@@ -631,7 +976,7 @@ export default function Game({ contactLinks }) {
 
       // Ground
       ctx.save()
-      ctx.translate(-(cam % 16), groundY)
+      ctx.translate(-(((cam % 16) + 16) % 16), groundY)
       ctx.fillStyle = groundPattern
       ctx.fillRect(0, 0, vw + 32, vh - groundY + 2)
       ctx.restore()
@@ -651,9 +996,12 @@ export default function Game({ contactLinks }) {
       for (const stop of stops) {
         const sx = stop.x - cam
         if (sx > vw + 20 || sx + stop.building.w < -20) continue
-        drawBuilding(ctx, stop, sx, groundY, s.activeId === stop.id, s.time)
+        drawBuilding(ctx, stop, sx, groundY, s.activeId === stop.id, s.time, disco)
       }
       if (CONTACT_X - cam < vw + 40) drawContact(ctx, CONTACT_X - cam, groundY, s.activeId === 'contact', s.time)
+      if (DESK_X - cam > -80 && DESK_X - cam < vw) drawDesk(ctx, DESK_X - cam, groundY, s.time)
+      if (18 - cam > -20 && 18 - cam < vw) drawSignpost(ctx, 18 - cam, groundY)
+      if (CAT_X - cam > -20 && CAT_X - cam < vw + 20) drawCat(ctx, CAT_X - cam, groundY, s.time)
 
       // Platforms
       for (const pl of platforms) {
@@ -668,6 +1016,14 @@ export default function Game({ contactLinks }) {
         ctx.fillRect(sx, sy, pl.w, 2)
         ctx.fillStyle = '#4f3529'
         for (let bx = sx + 7; bx < sx + pl.w - 2; bx += 8) ctx.fillRect(bx, sy + 2, 1, 3)
+      }
+      for (const cloud of clouds) {
+        if (cloud.x - cam > vw || cloud.x + cloud.w - cam < 0) continue
+        drawCloud(ctx, cloud.x - cam, groundY + cloud.y, cloud.w, 0.55)
+      }
+      if (!s.secrets.has('kleicha') && KLEICHA.x - cam > -20 && KLEICHA.x - cam < vw + 20) {
+        const bob = reduceMotion ? 0 : Math.round(Math.sin(s.time * 0.05) * 1.5)
+        ctx.drawImage(art('icon-kleicha', ICONS.kleicha), Math.round(KLEICHA.x - cam - 6), groundY + KLEICHA.y - 6 + bob)
       }
 
       // Floating project items
@@ -688,31 +1044,54 @@ export default function Game({ contactLinks }) {
         ctx.drawImage(art(`icon-${item.icon}`, ICONS[item.icon]), Math.round(sx - 6), Math.round(sy - 6))
       })
 
-      // Player
+      // Player: squashes on landing, stretches on take-off, blinks, naps, and maybe wears shades.
       const p = s.player
       let frame = 'idle'
       if (!p.onGround) frame = 'jump'
       else if (Math.abs(p.vx) > 0.25) frame = Math.floor(p.anim) % 2 ? 'walk' : 'idle'
-      const img = art(`player-${frame}`, SPRITES[frame])
-      const px = Math.round(p.x - cam)
-      const py = Math.round(groundY + p.y)
+      const blinking = p.onGround && (s.idle > 600 || s.time % 230 < 7)
+      const key = s.party ? `${frame}-party` : blinking ? `${frame}-blink` : frame
+      const img = art(`player-${key}`, SPRITES[key])
+      let w = PLAYER_W
+      let h = PLAYER_H
+      if (s.squash.t > 0 && !reduceMotion) {
+        if (s.squash.kind === 'squash') [w, h] = [12, 11]
+        else [w, h] = [8, 16]
+      }
+      const px = Math.round(p.x - cam - (w - PLAYER_W) / 2)
+      const py = Math.round(groundY + p.y + (PLAYER_H - h))
       ctx.fillStyle = 'rgba(0,0,0,0.25)'
-      ctx.fillRect(px + 1, groundY - 1 + (p.onGround ? p.y + PLAYER_H : 0), PLAYER_W - 2, 1)
+      ctx.fillRect(Math.round(p.x - cam) + 1, groundY - 1 + (p.onGround ? p.y + PLAYER_H : 0), PLAYER_W - 2, 1)
       if (p.face < 0) {
         ctx.save()
-        ctx.translate(px + PLAYER_W, py)
+        ctx.translate(px + w, py)
         ctx.scale(-1, 1)
-        ctx.drawImage(img, 0, 0)
+        ctx.drawImage(img, 0, 0, w, h)
         ctx.restore()
       } else {
-        ctx.drawImage(img, px, py)
+        ctx.drawImage(img, px, py, w, h)
       }
 
       // Particles
       for (const pt of s.particles) {
         ctx.globalAlpha = clamp(pt.life / 30, 0, 1)
         ctx.fillStyle = pt.color
-        ctx.fillRect(Math.round(pt.x - cam), Math.round(groundY + pt.y), pt.size, pt.size)
+        const x = Math.round(pt.x - cam)
+        const y = Math.round(groundY + pt.y)
+        if (pt.kind === 'heart') drawHeart(ctx, x, y)
+        else if (pt.kind === 'confetti') {
+          if (Math.floor((s.time + pt.phase) / 10) % 2) ctx.fillRect(x, y, 2, 1)
+          else ctx.fillRect(x, y, 1, 2)
+        } else ctx.fillRect(x, y, pt.size, pt.size)
+      }
+      ctx.globalAlpha = 1
+
+      // Little floating words: +1, Secret!, z
+      for (const pop of s.popups) {
+        ctx.globalAlpha = clamp(pop.life / 25, 0, 1)
+        const tw = textWidth(ctx, pop.label)
+        text(ctx, pop.label, pop.x - cam - tw / 2 + 1, groundY + pop.y + 1, '#120f22')
+        text(ctx, pop.label, pop.x - cam - tw / 2, groundY + pop.y, pop.color)
       }
       ctx.globalAlpha = 1
     }
@@ -764,8 +1143,63 @@ export default function Game({ contactLinks }) {
         if (down) begin()
       }
     }
-    const onKeyDown = (event) => onKey(event, true)
+    const onKeyDown = (event) => {
+      if (s.inView && !event.repeat) {
+        const key = event.key.length === 1 ? event.key.toLowerCase() : event.key
+        s.konami = [...s.konami, key].slice(-KONAMI.length)
+        if (KONAMI.every((code, i) => s.konami[i] === code)) {
+          s.konami = []
+          begin()
+          startParty()
+        }
+      }
+      onKey(event, true)
+    }
     const onKeyUp = (event) => onKey(event, false)
+
+    // Clicks and taps on the canvas: the minaret rings, and the player has a party trick.
+    const toView = (event) => {
+      const rect = canvas.getBoundingClientRect()
+      return {
+        x: ((event.clientX - rect.left) / rect.width) * s.view.w,
+        y: ((event.clientY - rect.top) / rect.height) * s.view.h,
+      }
+    }
+    const minaretAt = ({ x, y }) => {
+      const baseY = s.groundY - 8
+      return minaretXs(Math.round(s.cam), s.view.w).find((mx) => x > mx - 9 && x < mx + 14 && y > baseY - 88 && y < baseY - 12)
+    }
+    const playerAt = ({ x, y }) => {
+      const px = s.player.x - Math.round(s.cam)
+      const py = s.groundY + s.player.y
+      return x > px - 5 && x < px + PLAYER_W + 5 && y > py - 5 && y < py + PLAYER_H + 5
+    }
+    const onPointerDown = (event) => {
+      sound.unlock()
+      const point = toView(event)
+      const mx = minaretAt(point)
+      if (mx !== undefined) {
+        const wx = mx + 3 + Math.round(s.cam)
+        const wy = -s.groundY + point.y
+        sound.play('bell')
+        if (!findSecret('hadba', wx, wy)) burst(wx, wy, ['#ffd27a', '#f3ead8'], 10, 1.2)
+        return
+      }
+      if (playerAt(point)) {
+        const now = performance.now()
+        s.taps = [...s.taps.filter((at) => now - at < 2500), now]
+        popup(s.player.x + PLAYER_W / 2, s.player.y - 4, s.taps.length >= 4 ? 'hehe' : '!')
+        if (s.taps.length >= 7) {
+          s.taps = []
+          startParty()
+        }
+      }
+    }
+    const onPointerMove = (event) => {
+      if (event.pointerType !== 'mouse') return
+      const point = toView(event)
+      canvas.style.cursor = minaretAt(point) !== undefined || playerAt(point) ? 'pointer' : ''
+    }
 
     apiRef.current = {
       start: begin,
@@ -790,7 +1224,7 @@ export default function Game({ contactLinks }) {
     }
 
     // Dev-only hook so the physics can be tested without a real-time browser.
-    if (import.meta.env.DEV) window.__game = { s, step, render }
+    if (import.meta.env.DEV) window.__game = { s, step, render, startParty, onPointerDown }
 
     const io = new IntersectionObserver(
       ([entry]) => {
@@ -810,6 +1244,8 @@ export default function Game({ contactLinks }) {
     window.addEventListener('keyup', onKeyUp)
     window.addEventListener('blur', releaseKeys)
     document.addEventListener('visibilitychange', onVisibility)
+    canvas.addEventListener('pointerdown', onPointerDown)
+    canvas.addEventListener('pointermove', onPointerMove)
     document.fonts?.ready.then(render)
 
     return () => {
@@ -820,8 +1256,26 @@ export default function Game({ contactLinks }) {
       window.removeEventListener('keyup', onKeyUp)
       window.removeEventListener('blur', releaseKeys)
       document.removeEventListener('visibilitychange', onVisibility)
+      canvas.removeEventListener('pointerdown', onPointerDown)
+      canvas.removeEventListener('pointermove', onPointerMove)
+      sound.close()
+      soundRef.current = null
     }
   }, [])
+
+  useEffect(() => {
+    soundRef.current?.setEnabled(soundOn)
+    try {
+      localStorage.setItem(SOUND_KEY, soundOn ? 'on' : 'off')
+    } catch {
+      /* storage can be blocked */
+    }
+  }, [soundOn])
+
+  const toggleSound = () => {
+    soundRef.current?.unlock()
+    setSoundOn((on) => !on)
+  }
 
   const hold = (key) => ({
     onPointerDown: (event) => {
@@ -838,12 +1292,27 @@ export default function Game({ contactLinks }) {
     onContextMenu: (event) => event.preventDefault(),
   })
 
-  const toast = toastId ? projects.find((p) => p.id === toastId) : null
+  const secret = toastId?.startsWith('secret:') ? SECRETS.find((item) => `secret:${item.id}` === toastId) : null
+  const toast = toastId && !secret ? projects.find((p) => p.id === toastId) : null
   const stop = activeId && activeId !== 'contact' ? stops.find((s) => s.id === activeId) : null
   const allFound = collected.length === projects.length
+  const allSecrets = secrets.length === SECRETS.length
 
   let dialog = null
-  if (toast) {
+  if (secret) {
+    dialog = (
+      <>
+        <PixelIcon name={secret.icon} size={36} className="dialog-icon" />
+        <div>
+          <p className="dialog-kicker">
+            Secret found · {secrets.length} of {SECRETS.length}
+          </p>
+          <h3>{secret.title}</h3>
+          <p>{secret.text}</p>
+        </div>
+      </>
+    )
+  } else if (toast) {
     dialog = (
       <>
         <PixelIcon name={toast.icon} size={36} className="dialog-icon" />
@@ -886,6 +1355,10 @@ export default function Game({ contactLinks }) {
               </a>
             ))}
           </div>
+          <p className="dialog-meta">
+            {secrets.length} of {SECRETS.length} secrets found.{' '}
+            {allSecrets ? 'All of them. Respect.' : 'Some are hiding in plain sight.'}
+          </p>
         </div>
       </>
     )
@@ -917,10 +1390,27 @@ export default function Game({ contactLinks }) {
 
       <div className="hud-top">
         <p className={`hud-name${started ? '' : ' is-hidden'}`}>Mohammad Nawfal</p>
-        <p className="hud-score" title="Projects found">
-          <PixelIcon name="tower" size={14} />
-          {collected.length}/{projects.length}
-        </p>
+        <div className="hud-right">
+          {secrets.length ? (
+            <p className="hud-score hud-secrets" title="Secrets found">
+              <PixelIcon name="star" size={14} />
+              {secrets.length}/{SECRETS.length}
+            </p>
+          ) : null}
+          <p className="hud-score" title="Projects found">
+            <PixelIcon name="tower" size={14} />
+            {collected.length}/{projects.length}
+          </p>
+          <button
+            type="button"
+            className="hud-sound"
+            onClick={toggleSound}
+            aria-label={soundOn ? 'Mute sound effects' : 'Turn sound effects on'}
+            title={soundOn ? 'Sound on' : 'Sound off'}
+          >
+            <PixelIcon name={soundOn ? 'sound' : 'mute'} size={16} />
+          </button>
+        </div>
       </div>
 
       {!started ? (
@@ -932,7 +1422,7 @@ export default function Game({ contactLinks }) {
           <p className="title-sub">Product manager and software engineer from Mosul, Iraq.</p>
           <p className="title-how">
             Walk through my career from 2017 to now. Step up to a building to read about the job, and find the 5
-            projects floating along the way.
+            projects floating along the way. A few other things are hidden too.
           </p>
           <div className="title-actions">
             <button type="button" className="pixel-button" onClick={() => apiRef.current?.start()}>
@@ -945,7 +1435,7 @@ export default function Game({ contactLinks }) {
           <p className="title-keys">{isTouch ? 'Use the buttons at the bottom to move and jump' : '← → to walk · ↑ or Space to jump'}</p>
         </div>
       ) : (
-        <div className="dialog" aria-live="polite" key={toastId || activeId || 'hint'}>
+        <div className={`dialog${secret ? ' is-secret' : ''}`} aria-live="polite" key={toastId || activeId || 'hint'}>
           {dialog || (
             <p className="dialog-hint">
               {isTouch ? 'Walk right' : 'Walk right with →'} to move through the years. Jump with{' '}
