@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import {
   CONTACT_X,
   FIRST_YEAR,
@@ -9,8 +9,14 @@ import {
   work,
   yearX,
 } from './data.js'
-import { CAT, ICONS, SPRITES, art } from './pixel.js'
+import Book from './Book.jsx'
+import { caseStudies } from './caseStudies.js'
+import { DEFAULT_OUTFIT, HAT_ROWS, OUTFITS, findOutfit, isUnlocked, outfitSprite } from './outfits.js'
+import { CAT, ICONS, art } from './pixel.js'
 import PixelIcon from './PixelIcon.jsx'
+import { formatTime, shareTime } from './run.js'
+import { SECRETS } from './secrets.js'
+import { casePath } from './site.js'
 import { createSound } from './sound.js'
 
 // ---------- Tuning (per 1/60 s step, in world pixels) ----------
@@ -50,44 +56,6 @@ const solids = [...platforms, ...clouds]
 const KONAMI = ['ArrowUp', 'ArrowUp', 'ArrowDown', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'ArrowLeft', 'ArrowRight', 'b', 'a']
 const DISCO = ['#ff6bd6', '#5ce1c6', '#ffd27a', '#8f7bea']
 
-const SECRETS = [
-  {
-    id: 'before',
-    icon: 'pc',
-    title: 'Before 2017',
-    text: 'Mostly taking the family PC apart to see how it worked. It usually went back together.',
-  },
-  {
-    id: 'cat',
-    icon: 'cat',
-    title: 'Street cat',
-    text: 'Every street in Mosul has one. This one approves of your career choices.',
-  },
-  {
-    id: 'hadba',
-    icon: 'minaret',
-    title: 'Al-Hadba',
-    text: 'Mosul’s “hunchback” minaret has leaned since the 1100s. Destroyed in 2017 and rebuilt since, lean and all.',
-  },
-  {
-    id: 'kleicha',
-    icon: 'kleicha',
-    title: 'Kleicha',
-    text: 'Date-filled cookies: the real fuel behind every release. Found above the clouds, like most good ideas.',
-  },
-  {
-    id: 'nap',
-    icon: 'zzz',
-    title: 'Power nap',
-    text: 'You stood still long enough for a nap. Honestly, fair.',
-  },
-  {
-    id: 'party',
-    icon: 'shades',
-    title: 'Party mode',
-    text: 'Old cheat codes never die. Sunglasses stay on for the rest of the visit.',
-  },
-]
 
 // Safe on the server too: no localStorage there, so these fall back to defaults.
 const loadList = (key, valid) => {
@@ -100,6 +68,41 @@ const loadList = (key, valid) => {
 }
 const loadCollected = () => loadList(STORAGE_KEY, projects.map((p) => p.id))
 const loadSecrets = () => loadList(SECRETS_KEY, SECRETS.map((secret) => secret.id))
+const OUTFIT_KEY = 'portfolio-outfit'
+const BEST_KEY = 'portfolio-best'
+const MOST_KEY = 'portfolio-most'
+
+// The most projects ever found at once. Outfits earned by finding projects stay earned after a new run.
+const loadMost = () => {
+  try {
+    return Math.max(Number(localStorage.getItem(MOST_KEY)) || 0, loadCollected().length)
+  } catch {
+    return 0
+  }
+}
+
+// The outfit saved last time, if it is still unlocked (storage can be cleared in parts).
+const loadOutfit = () => {
+  try {
+    const outfit = findOutfit(localStorage.getItem(OUTFIT_KEY))
+    return isUnlocked(outfit, loadMost(), projects.length, loadSecrets()) ? outfit.id : DEFAULT_OUTFIT
+  } catch {
+    return DEFAULT_OUTFIT
+  }
+}
+// Best speedrun, in frames (1/60 s), or null.
+const loadBest = () => {
+  try {
+    const frames = Number(localStorage.getItem(BEST_KEY))
+    return Number.isFinite(frames) && frames > 0 ? frames : null
+  } catch {
+    return null
+  }
+}
+// A fresh player is "armed": the clock starts on their first step.
+const initialRun = () => ({ phase: loadCollected().length ? 'idle' : 'armed' })
+const projectsNeeded = (outfit) => (outfit.unlock?.projects === 'all' ? projects.length : outfit.unlock?.projects)
+
 const loadSoundOn = () => {
   try {
     return localStorage.getItem(SOUND_KEY) !== 'off'
@@ -467,6 +470,8 @@ export default function Game({ contactLinks }) {
   const wrapRef = useRef(null)
   const canvasRef = useRef(null)
   const markerRef = useRef(null)
+  const timerRef = useRef(null)
+  const bookButtonRef = useRef(null)
   const apiRef = useRef(null)
   const soundRef = useRef(null)
   const [started, setStarted] = useState(false)
@@ -475,6 +480,12 @@ export default function Game({ contactLinks }) {
   const [collected, setCollected] = useState(loadCollected)
   const [secrets, setSecrets] = useState(loadSecrets)
   const [soundOn, setSoundOn] = useState(loadSoundOn)
+  const [outfit, setOutfit] = useState(loadOutfit)
+  const [most, setMost] = useState(loadMost)
+  const [best, setBest] = useState(loadBest)
+  const [run, setRun] = useState(initialRun)
+  const [bookOpen, setBookOpen] = useState(false)
+  const [shareNote, setShareNote] = useState('')
   const [isTouch] = useState(() => typeof window !== 'undefined' && window.matchMedia('(pointer: coarse)').matches)
 
   useEffect(() => {
@@ -503,6 +514,11 @@ export default function Game({ contactLinks }) {
       fireworks: 0,
       collected: new Set(loadCollected()),
       secrets: new Set(loadSecrets()),
+      outfit: loadOutfit(),
+      most: loadMost(),
+      best: loadBest(),
+      run: initialRun(),
+      paused: false,
       squash: { kind: null, t: 0 },
       idle: 0,
       catLove: 0,
@@ -607,6 +623,7 @@ export default function Game({ contactLinks }) {
       sound.play('secret')
       burst(x, y, ['#ffd27a', '#fff3c4', '#ff9f43'], 24, 2)
       popup(x, y - 12, 'Secret!')
+      if (OUTFITS.some((outfit) => outfit.unlock?.secret === id)) popup(x, y - 24, 'New outfit!', '#5ce1c6')
       showToast(`secret:${id}`, 420)
       return true
     }
@@ -662,6 +679,12 @@ export default function Game({ contactLinks }) {
       }
       if (p.onGround) s.coyote = 6
       else if (s.coyote > 0) s.coyote -= 1
+
+      // Speedrun: a fresh run's clock starts on the first step or jump.
+      if (s.run.phase === 'armed' && s.started && (dir !== 0 || s.buffer > 0)) {
+        s.run = { phase: 'running', start: s.time }
+        setRun({ phase: 'running' })
+      }
 
       if (s.buffer > 0 && s.coyote > 0) {
         p.vy = JUMP_VELOCITY
@@ -737,7 +760,8 @@ export default function Game({ contactLinks }) {
           const list = [...s.collected]
           setCollected(list)
           burst(item.x, item.y, ['#ffd27a', '#5ce1c6', '#ff9f43', '#f3ead8'], 20, 2)
-          if (list.length === projects.length) {
+          const finished = list.length === projects.length
+          if (finished) {
             popup(item.x, item.y - 12, `All ${projects.length}!`)
             sound.play('fanfare')
             if (!reduceMotion) confetti(70)
@@ -745,7 +769,36 @@ export default function Game({ contactLinks }) {
             popup(item.x, item.y - 12, '+1')
             sound.play('collect')
           }
-          showToast(item.id, 300)
+          if (list.length > s.most) {
+            s.most = list.length
+            try {
+              localStorage.setItem(MOST_KEY, String(s.most))
+            } catch {
+              /* storage can be blocked */
+            }
+            setMost(s.most)
+            if (OUTFITS.some((outfit) => projectsNeeded(outfit) === list.length)) {
+              popup(item.x, item.y - 24, 'New outfit!', '#5ce1c6')
+            }
+          }
+          if (finished && s.run.phase === 'running') {
+            const frames = s.time - s.run.start
+            const isBest = !s.best || frames < s.best
+            s.run = { phase: 'done', frames }
+            if (isBest) {
+              s.best = frames
+              try {
+                localStorage.setItem(BEST_KEY, String(frames))
+              } catch {
+                /* storage can be blocked */
+              }
+              setBest(frames)
+            }
+            setRun({ phase: 'done', frames, isBest })
+            showToast('finish', 900)
+          } else {
+            showToast(item.id, 300)
+          }
         }
       }
 
@@ -1053,7 +1106,7 @@ export default function Game({ contactLinks }) {
       else if (Math.abs(p.vx) > 0.25) frame = Math.floor(p.anim) % 2 ? 'walk' : 'idle'
       const blinking = p.onGround && (s.idle > 600 || s.time % 230 < 7)
       const key = s.party ? `${frame}-party` : blinking ? `${frame}-blink` : frame
-      const img = art(`player-${key}`, SPRITES[key])
+      const img = art(`player-${s.outfit}-${key}`, outfitSprite(s.outfit, key))
       let w = PLAYER_W
       let h = PLAYER_H
       if (s.squash.t > 0 && !reduceMotion) {
@@ -1064,14 +1117,17 @@ export default function Game({ contactLinks }) {
       const py = Math.round(groundY + p.y + (PLAYER_H - h))
       ctx.fillStyle = 'rgba(0,0,0,0.25)'
       ctx.fillRect(Math.round(p.x - cam) + 1, groundY - 1 + (p.onGround ? p.y + PLAYER_H : 0), PLAYER_W - 2, 1)
+      // The art has HAT_ROWS of headroom for hats; scale it with the body so squash still works.
+      const artH = (h * (PLAYER_H + HAT_ROWS)) / PLAYER_H
+      const lift = artH - h
       if (p.face < 0) {
         ctx.save()
         ctx.translate(px + w, py)
         ctx.scale(-1, 1)
-        ctx.drawImage(img, 0, 0, w, h)
+        ctx.drawImage(img, 0, -lift, w, artH)
         ctx.restore()
       } else {
-        ctx.drawImage(img, px, py, w, h)
+        ctx.drawImage(img, px, py - lift, w, artH)
       }
 
       // Particles
@@ -1096,6 +1152,13 @@ export default function Game({ contactLinks }) {
         text(ctx, pop.label, pop.x - cam - tw / 2, groundY + pop.y, pop.color)
       }
       ctx.globalAlpha = 1
+
+      // The run clock lives in the HUD; written here so React doesn't re-render every frame.
+      if (timerRef.current) {
+        const r = s.run
+        timerRef.current.textContent =
+          r.phase === 'running' ? formatTime(s.time - r.start) : r.phase === 'done' ? formatTime(r.frames) : ''
+      }
     }
 
     const frame = (now) => {
@@ -1104,7 +1167,7 @@ export default function Game({ contactLinks }) {
       s.acc += Math.min(250, now - s.last)
       s.last = now
       while (s.acc >= STEP_MS) {
-        step()
+        if (!s.paused) step()
         s.acc -= STEP_MS
       }
       render()
@@ -1129,7 +1192,7 @@ export default function Game({ contactLinks }) {
     }
 
     const onKey = (event, down) => {
-      if (!s.inView || event.metaKey || event.ctrlKey || event.altKey) return
+      if (!s.inView || s.paused || event.metaKey || event.ctrlKey || event.altKey) return
       const key = event.key
       const target = event.target instanceof Element ? event.target : null
       if ((key === ' ' || key === 'Enter') && target?.closest('a, button')) return
@@ -1146,7 +1209,7 @@ export default function Game({ contactLinks }) {
       }
     }
     const onKeyDown = (event) => {
-      if (s.inView && !event.repeat) {
+      if (s.inView && !s.paused && !event.repeat) {
         const key = event.key.length === 1 ? event.key.toLowerCase() : event.key
         s.konami = [...s.konami, key].slice(-KONAMI.length)
         if (KONAMI.every((code, i) => s.konami[i] === code)) {
@@ -1203,6 +1266,16 @@ export default function Game({ contactLinks }) {
       canvas.style.cursor = minaretAt(point) !== undefined || playerAt(point) ? 'pointer' : ''
     }
 
+    const warp = (x) => {
+      begin()
+      const p = s.player
+      p.x = clamp(x, 0, WORLD_WIDTH - PLAYER_W)
+      p.y = -PLAYER_H
+      p.vx = 0
+      p.vy = 0
+      s.cam = clamp(p.x - s.view.w * 0.42, 0, Math.max(0, WORLD_WIDTH - s.view.w))
+    }
+
     apiRef.current = {
       start: begin,
       press: (key, down) => {
@@ -1214,19 +1287,31 @@ export default function Game({ contactLinks }) {
         }
         if (down) begin()
       },
-      warp: (x) => {
-        begin()
-        const p = s.player
-        p.x = clamp(x, 0, WORLD_WIDTH - PLAYER_W)
-        p.y = -PLAYER_H
-        p.vx = 0
-        p.vy = 0
-        s.cam = clamp(p.x - s.view.w * 0.42, 0, Math.max(0, WORLD_WIDTH - s.view.w))
+      warp,
+      setPaused: (on) => {
+        s.paused = on
+        if (on) releaseKeys()
+      },
+      setOutfit: (id) => {
+        s.outfit = id
+      },
+      // Clears found projects (not secrets or outfits) and arms the clock at the start of the street.
+      newRun: () => {
+        s.collected.clear()
+        save(STORAGE_KEY, s.collected)
+        setCollected([])
+        s.run = { phase: 'armed' }
+        setRun({ phase: 'armed' })
+        s.reachedEnd = false
+        s.toastId = null
+        setToastId(null)
+        warp(56)
+        s.player.face = 1
       },
     }
 
     // Dev-only hook so the physics can be tested without a real-time browser.
-    if (import.meta.env.DEV) window.__game = { s, step, render, startParty, onPointerDown }
+    if (import.meta.env.DEV) window.__game = { s, step, render, startParty, onPointerDown, api: apiRef.current }
 
     const io = new IntersectionObserver(
       ([entry]) => {
@@ -1279,6 +1364,30 @@ export default function Game({ contactLinks }) {
     setSoundOn((on) => !on)
   }
 
+  const openBook = () => {
+    setShareNote('')
+    setBookOpen(true)
+    apiRef.current?.setPaused(true)
+  }
+  const closeBook = useCallback(() => {
+    setBookOpen(false)
+    apiRef.current?.setPaused(false)
+    bookButtonRef.current?.focus()
+  }, [])
+  const wear = (id) => {
+    setOutfit(id)
+    apiRef.current?.setOutfit(id)
+    try {
+      localStorage.setItem(OUTFIT_KEY, id)
+    } catch {
+      /* storage can be blocked */
+    }
+  }
+  const share = async (frames) => {
+    const result = await shareTime(frames, projects.length)
+    setShareNote(result === 'copied' ? 'Copied to your clipboard.' : result === 'failed' ? 'Couldn’t share from this browser.' : '')
+  }
+
   const hold = (key) => ({
     onPointerDown: (event) => {
       event.preventDefault()
@@ -1295,7 +1404,22 @@ export default function Game({ contactLinks }) {
   })
 
   const secret = toastId?.startsWith('secret:') ? SECRETS.find((item) => `secret:${item.id}` === toastId) : null
-  const toast = toastId && !secret ? projects.find((p) => p.id === toastId) : null
+  const finish = toastId === 'finish' && run.phase === 'done'
+  const toast = toastId && !secret && !finish ? projects.find((p) => p.id === toastId) : null
+  // The outfit this moment unlocked, if any: a secret's own outfit, or a project-count milestone.
+  const newOutfit = secret
+    ? OUTFITS.find((item) => item.unlock?.secret === secret.id)
+    : (toast || finish) && most === collected.length
+      ? OUTFITS.find((item) => projectsNeeded(item) === collected.length)
+      : null
+  const outfitLine = newOutfit ? (
+    <p className="dialog-meta dialog-unlock">
+      New outfit: {newOutfit.name}.{' '}
+      <button type="button" className="dialog-link" onClick={openBook}>
+        Wear it from the book
+      </button>
+    </p>
+  ) : null
   const stop = activeId && activeId !== 'contact' ? stops.find((s) => s.id === activeId) : null
   const allFound = collected.length === projects.length
   const allSecrets = secrets.length === SECRETS.length
@@ -1311,6 +1435,27 @@ export default function Game({ contactLinks }) {
           </p>
           <h3>{secret.title}</h3>
           <p>{secret.text}</p>
+          {outfitLine}
+        </div>
+      </>
+    )
+  } else if (finish) {
+    dialog = (
+      <>
+        <PixelIcon name="trophy" size={36} className="dialog-icon" />
+        <div>
+          <p className="dialog-kicker">
+            All {projects.length} projects{run.isBest ? ' · New best!' : ''}
+          </p>
+          <h3 className="dialog-time">{formatTime(run.frames)}</h3>
+          <p>{run.isBest ? 'Your fastest run yet.' : `Your best is ${formatTime(best)}.`}</p>
+          {outfitLine}
+          <p className="dialog-meta">
+            <button type="button" className="dialog-link" onClick={() => share(run.frames)}>
+              Share this time
+            </button>
+            {shareNote ? ` · ${shareNote}` : ''}
+          </p>
         </div>
       </>
     )
@@ -1335,7 +1480,14 @@ export default function Game({ contactLinks }) {
                 </a>
               </>
             ) : null}
+            {caseStudies[toast.id] ? (
+              <>
+                {' · '}
+                <a href={casePath(toast.id)}>Case study →</a>
+              </>
+            ) : null}
           </p>
+          {outfitLine}
         </div>
       </>
     )
@@ -1361,6 +1513,10 @@ export default function Game({ contactLinks }) {
           <p className="dialog-meta">
             {secrets.length} of {SECRETS.length} secrets found.{' '}
             {allSecrets ? 'All of them. Respect.' : 'Some are hiding in plain sight.'}
+            {best ? ` Best run: ${formatTime(best)}.` : ''}{' '}
+            <button type="button" className="dialog-link" onClick={openBook}>
+              Open the book
+            </button>
           </p>
         </div>
       </>
@@ -1399,6 +1555,13 @@ export default function Game({ contactLinks }) {
       <div className="hud-top">
         <p className={`hud-name${started ? '' : ' is-hidden'}`}>Mohammad Nawfal</p>
         <div className="hud-right">
+          <p
+            className={`hud-score hud-timer${run.phase === 'running' || run.phase === 'done' ? '' : ' is-hidden'}${run.phase === 'done' ? ' is-done' : ''}`}
+            title="Run time"
+          >
+            <PixelIcon name="clock" size={14} />
+            <span ref={timerRef} />
+          </p>
           {secrets.length ? (
             <p className="hud-score hud-secrets" title="Secrets found">
               <PixelIcon name="star" size={14} />
@@ -1409,6 +1572,18 @@ export default function Game({ contactLinks }) {
             <PixelIcon name="tower" size={14} />
             {collected.length}/{projects.length}
           </p>
+          {started ? (
+            <button
+              ref={bookButtonRef}
+              type="button"
+              className="hud-sound hud-book"
+              onClick={openBook}
+              aria-label="Open the collection book"
+              title="Collection book"
+            >
+              <PixelIcon name="book" size={16} />
+            </button>
+          ) : null}
           <button
             type="button"
             className="hud-sound"
@@ -1475,9 +1650,44 @@ export default function Game({ contactLinks }) {
           >
             <PixelIcon name="flag" size={12} />
           </button>
+          {started
+            ? projects
+                .filter((project) => !collected.includes(project.id))
+                .map((project) => (
+                  <span
+                    key={project.id}
+                    className="timeline-dot"
+                    style={{ left: `${(project.x / WORLD_WIDTH) * 100}%` }}
+                    aria-hidden="true"
+                  />
+                ))
+            : null}
           <span className="timeline-marker" ref={markerRef} aria-hidden="true" />
         </div>
       </div>
+
+      {bookOpen ? (
+        <Book
+          collected={collected}
+          most={most}
+          secrets={secrets}
+          outfitId={outfit}
+          best={best}
+          run={run}
+          shareNote={shareNote}
+          onWear={wear}
+          onNewRun={() => {
+            apiRef.current?.newRun()
+            closeBook()
+          }}
+          onGo={(x) => {
+            apiRef.current?.warp(x)
+            closeBook()
+          }}
+          onShare={share}
+          onClose={closeBook}
+        />
+      ) : null}
 
       {isTouch ? (
         <div className="touch-pad">

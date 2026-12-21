@@ -1,20 +1,14 @@
 import { useEffect, useState } from 'react'
 import { Analytics } from '@vercel/analytics/react'
 import { SpeedInsights } from '@vercel/speed-insights/react'
-import { CONTACT_EMAIL, CONTACT_PHONE, CONTACT_PHONE_HREF } from './contact.js'
+import { caseStudies, featuredOrder } from './caseStudies.js'
 import { TIMEZONE, certificates, mentoring, projects, work } from './data.js'
 import Game from './Game.jsx'
 import PixelIcon from './PixelIcon.jsx'
+import SectionTitle from './SectionTitle.jsx'
+import { badgeClass, casePath, contactLinks } from './site.js'
 import './App.css'
 
-const contactLinks = [
-  ...(CONTACT_EMAIL ? [{ label: 'Email', href: `mailto:${CONTACT_EMAIL}`, icon: 'mail', detail: CONTACT_EMAIL }] : []),
-  { label: 'Phone', href: CONTACT_PHONE_HREF, icon: 'call', detail: CONTACT_PHONE },
-  { label: 'GitHub', href: 'https://github.com/specOper99', icon: 'code', detail: 'specOper99' },
-  { label: 'LinkedIn', href: 'https://www.linkedin.com/in/specOper99', icon: 'linkedin', detail: 'in/specOper99' },
-]
-
-const featuredOrder = ['super964', 'falaq', 'app964', 'ris', 'softyerp', 'sunfin']
 const featuredProjects = featuredOrder.map((id) => projects.find((p) => p.id === id))
 // Everything else, newest first; same year keeps the order in data.js.
 const moreProjects = projects
@@ -22,12 +16,6 @@ const moreProjects = projects
   .map((p, i) => ({ p, i }))
   .sort((a, b) => b.p.year - a.p.year || a.i - b.i)
   .map(({ p }) => p)
-
-const badgeClass = (status) => {
-  if (status === 'Live') return 'is-live'
-  if (status === 'Launching soon') return 'is-soon'
-  return 'is-note'
-}
 
 const linkProps = (href) => (href ? { href, target: '_blank', rel: 'noreferrer' } : {})
 
@@ -41,12 +29,6 @@ const formatTime = () => {
   }
 }
 
-const SectionTitle = ({ icon, id, children }) => (
-  <h2 className="section-title" id={id}>
-    <PixelIcon name={icon} size={20} />
-    {children}
-  </h2>
-)
 
 function App() {
   const [time, setTime] = useState(formatTime)
@@ -77,16 +59,18 @@ function App() {
           </p>
         </header>
 
-        <section aria-labelledby="projects-title" className="read-section">
+        <section aria-labelledby="projects-title" className="read-section" id="projects">
           <SectionTitle icon="tower" id="projects-title">
             Projects
           </SectionTitle>
           <ul className="cards">
             {featuredProjects.map((project) => {
-              const Tag = project.href ? 'a' : 'div'
+              const hasCase = Boolean(caseStudies[project.id])
+              const Tag = hasCase || project.href ? 'a' : 'div'
+              const props = hasCase ? { href: casePath(project.id) } : linkProps(project.href)
               return (
                 <li key={project.id}>
-                  <Tag className={`card${project.href ? ' is-link' : ''}`} {...linkProps(project.href)}>
+                  <Tag className={`card${hasCase ? ' is-case' : project.href ? ' is-link' : ''}`} {...props}>
                     <span className="card-icon">
                       <PixelIcon name={project.icon} size={32} />
                     </span>
@@ -106,6 +90,7 @@ function App() {
                           </span>
                         ))}
                       </span>
+                      {hasCase ? <span className="card-more">Read the case study →</span> : null}
                     </span>
                   </Tag>
                 </li>

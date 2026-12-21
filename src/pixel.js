@@ -494,6 +494,23 @@ export const ICONS = {
       '............',
     ],
   },
+  clock: {
+    colors: { K: '#1b1b2a', W: '#f3ead8', Y: '#ffd27a', R: '#ff6b5e' },
+    grid: [
+      '....YYYY....',
+      '.....YY.....',
+      '...KKKKKK...',
+      '..KWWWWWWK..',
+      '.KWWWRWWWWK.',
+      '.KWWWRWWWWK.',
+      '.KWWWRRRWWK.',
+      '.KWWWWWWWWK.',
+      '.KWWWWWWWWK.',
+      '..KWWWWWWK..',
+      '...KKKKKK...',
+      '............',
+    ],
+  },
   // ---- Icons for the wider project list ----
   pharmacy: {
     colors: { G: '#2fae6a', W: '#e8fff2' },
