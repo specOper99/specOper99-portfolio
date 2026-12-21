@@ -11,17 +11,87 @@ import {
 } from './data.js'
 import Book from './Book.jsx'
 import { caseStudies } from './caseStudies.js'
-import { DEFAULT_OUTFIT, HAT_ROWS, OUTFITS, findOutfit, isUnlocked, outfitSprite } from './outfits.js'
-import { CAT, ICONS, art } from './pixel.js'
+import {
+  BARRIERS,
+  BRIDGE_TILE,
+  CRANES,
+  CRANE_TILE,
+  RUBBLE,
+  barrier,
+  bridge,
+  cityYear,
+  crane,
+  craneAlpha,
+  farBuilding,
+  lamp,
+  minaretState,
+  planter,
+  rubble,
+  ruin,
+  scaffold,
+  streetSpots,
+} from './city.js'
+import {
+  clamp,
+  disc,
+  dome,
+  drawCat,
+  minaret,
+  mix,
+  mix3,
+  palm,
+  seeded,
+  setMirrored,
+  skyline,
+  SKYLINE_WIDTH,
+  text,
+  textWidth,
+} from './draw.js'
+import { STRINGS, localStatus, localize } from './i18n.js'
+import { cleanLook } from './look.js'
+import { DEFAULT_OUTFIT, HAT_ROWS, OUTFITS, findOutfit, isUnlocked, outfitSprite, spriteKey } from './outfits.js'
+import { ICONS, art } from './pixel.js'
 import PixelIcon from './PixelIcon.jsx'
-import { formatTime, shareTime } from './run.js'
+import Postcard from './Postcard.jsx'
+import { cleanGhost, formatTime, ghostAt, recordGhost, shareTime } from './run.js'
 import { SECRETS } from './secrets.js'
-import { casePath } from './site.js'
+import { cleanSettings, loadJson, saveJson } from './settings.js'
+import { casePath, outsideLinks } from './site.js'
+import SiteControls, { ThemeButton } from './SiteControls.jsx'
 import { createSound } from './sound.js'
+import {
+  ERRAND_REWARD,
+  NOTES,
+  TEA_FRAMES,
+  TEA_PRICE,
+  VEHICLES,
+  awnings,
+  cleanErrands,
+  coins,
+  drawAwning,
+  drawCarried,
+  drawCoin,
+  drawLedge,
+  drawPerson,
+  drawStopSign,
+  drawVehicle,
+  errandIcon,
+  people,
+  personAction,
+  roofs,
+} from './street.js'
+import { drawWeather } from './weather.js'
 
 // ---------- Tuning (per 1/60 s step, in world pixels) ----------
 const GRAVITY = 0.32
 const JUMP_VELOCITY = -5.6
+const AIR_JUMP_VELOCITY = -4.9
+const DASH_SPEED = 5.2
+const DASH_FRAMES = 11
+const DASH_REST = 34 // frames before the next dash
+const TEA_BOOST = 1.45
+const LEDGE_FRAMES = 8 * 60
+const LEDGE_MAX = 3
 const MAX_SPEED = 2.1
 const ACCEL = 0.35
 const FRICTION = 0.3
@@ -52,9 +122,14 @@ const DESK_X = -160
 const CAT_X = 560
 const KLEICHA = { x: 3340, y: -136 }
 const clouds = [{ x: 3322, y: -120, w: 36 }]
-const solids = [...platforms, ...clouds]
+const solids = [...platforms, ...clouds, ...awnings, ...roofs]
 const KONAMI = ['ArrowUp', 'ArrowUp', 'ArrowDown', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'ArrowLeft', 'ArrowRight', 'b', 'a']
 const DISCO = ['#ff6bd6', '#5ce1c6', '#ffd27a', '#8f7bea']
+
+// Street furniture from 2022 on, kept clear of the buildings and the contact tower.
+const BLOCKED = [...stops.map((stop) => [stop.x, stop.x + stop.building.w]), [CONTACT_X - 30, CONTACT_X + 40]]
+const LAMPS = streetSpots(yearX(2022) + 40, CONTACT_X - 40, 140, 0, BLOCKED)
+const PLANTERS = streetSpots(yearX(2024) + 30, CONTACT_X - 40, 180, 70, BLOCKED)
 
 
 // Safe on the server too: no localStorage there, so these fall back to defaults.
@@ -71,6 +146,18 @@ const loadSecrets = () => loadList(SECRETS_KEY, SECRETS.map((secret) => secret.i
 const OUTFIT_KEY = 'portfolio-outfit'
 const BEST_KEY = 'portfolio-best'
 const MOST_KEY = 'portfolio-most'
+const LOOK_KEY = 'portfolio-look'
+const SETTINGS_KEY = 'portfolio-settings'
+const PURSE_KEY = 'portfolio-dinars'
+const ERRANDS_KEY = 'portfolio-errands'
+const GHOST_KEY = 'portfolio-ghost'
+
+// Dinars: which ones were picked up, and how many are left to spend.
+const loadPurse = () => {
+  const saved = loadJson(PURSE_KEY)
+  const got = Array.isArray(saved?.got) ? saved.got.filter((id) => coins[id]) : []
+  return { got: [...new Set(got)], have: Number.isInteger(saved?.have) && saved.have >= 0 ? saved.have : got.length }
+}
 
 // The most projects ever found at once. Outfits earned by finding projects stay earned after a new run.
 const loadMost = () => {
@@ -112,111 +199,6 @@ const loadSoundOn = () => {
 }
 
 // ---------- Small helpers ----------
-const clamp = (value, min, max) => Math.max(min, Math.min(max, value))
-
-const hexToRgb = (hex) => {
-  const n = parseInt(hex.slice(1), 16)
-  return [(n >> 16) & 255, (n >> 8) & 255, n & 255]
-}
-
-const mix = (a, b, t) => {
-  const ca = hexToRgb(a)
-  const cb = hexToRgb(b)
-  const c = ca.map((v, i) => Math.round(v + (cb[i] - v) * t))
-  return `rgb(${c[0]},${c[1]},${c[2]})`
-}
-
-const seeded = (seed) => () => {
-  seed |= 0
-  seed = (seed + 0x6d2b79f5) | 0
-  let t = Math.imul(seed ^ (seed >>> 15), 1 | seed)
-  t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t
-  return ((t ^ (t >>> 14)) >>> 0) / 4294967296
-}
-
-const SKYLINE_WIDTH = 720
-const skyline = (() => {
-  const rand = seeded(964)
-  const shapes = []
-  let x = 0
-  while (x < SKYLINE_WIDTH) {
-    const w = 12 + Math.floor(rand() * 22)
-    const h = 12 + Math.floor(rand() * 34)
-    shapes.push({ x, w, h, dome: rand() < 0.18, mast: rand() < 0.2 })
-    x += w + Math.floor(rand() * 6)
-  }
-  return shapes
-})()
-
-const text = (ctx, value, x, y, color, size = 8) => {
-  ctx.font = `${size}px "Pixelify Sans", ui-monospace, monospace`
-  ctx.fillStyle = color
-  ctx.textBaseline = 'top'
-  ctx.fillText(value, Math.round(x), Math.round(y))
-}
-
-const textWidth = (ctx, value, size = 8) => {
-  ctx.font = `${size}px "Pixelify Sans", ui-monospace, monospace`
-  return Math.ceil(ctx.measureText(value).width)
-}
-
-// A filled half-disc, drawn row by row so it stays pixel-crisp.
-const dome = (ctx, cx, baseY, r, color) => {
-  ctx.fillStyle = color
-  for (let i = 0; i < r; i += 1) {
-    const half = Math.round(Math.sqrt(r * r - i * i))
-    ctx.fillRect(Math.round(cx - half), Math.round(baseY - i - 1), half * 2, 1)
-  }
-}
-
-// A filled pixel circle.
-const disc = (ctx, cx, cy, r, color) => {
-  ctx.fillStyle = color
-  for (let i = -r; i < r; i += 1) {
-    const half = Math.round(Math.sqrt(r * r - i * i))
-    ctx.fillRect(Math.round(cx - half), Math.round(cy + i), half * 2, 1)
-  }
-}
-
-// The leaning al-Hadba minaret, with a mosque dome beside it.
-const minaret = (ctx, sx, baseY, body, band) => {
-  dome(ctx, sx + 22, baseY, 15, body)
-  ctx.fillRect(Math.round(sx + 6), baseY - 10, 32, 10)
-  ctx.fillRect(Math.round(sx - 7), baseY - 14, 14, 14)
-  for (let row = 0; row < 62; row += 1) {
-    const lean = Math.floor(row * 0.09)
-    const w = row < 40 ? 8 : 7
-    ctx.fillStyle = row % 9 === 4 ? band : body
-    ctx.fillRect(Math.round(sx - 4 + lean), baseY - 15 - row, w, 1)
-  }
-  ctx.fillStyle = body
-  ctx.fillRect(Math.round(sx + 1), baseY - 81, 5, 4)
-  ctx.fillRect(Math.round(sx + 3), baseY - 85, 1, 4)
-}
-
-const palm = (ctx, sx, baseY, color, sway) => {
-  ctx.fillStyle = color
-  for (let i = 0; i < 22; i += 1) {
-    ctx.fillRect(Math.round(sx + Math.sin(i / 7) * 3), baseY - i, 2, 1)
-  }
-  const top = baseY - 22
-  const cx = sx + Math.sin(22 / 7) * 3 + 1
-  const fronds = [
-    [-1, 0],
-    [1, 0],
-    [-0.8, -0.6],
-    [0.8, -0.6],
-    [-0.5, 0.5],
-    [0.5, 0.5],
-  ]
-  fronds.forEach(([dx, dy]) => {
-    for (let i = 0; i < 9; i += 1) {
-      const droop = (i * i) / 18
-      ctx.fillRect(Math.round(cx + dx * i + sway * (i / 9)), Math.round(top + dy * i + droop), 2, 1)
-    }
-  })
-}
-
 const drawBuilding = (ctx, stop, sx, groundY, active, time, disco) => {
   const { w, h, body, roof, glass } = stop.building
   const top = groundY - h
@@ -312,7 +294,7 @@ const drawBuilding = (ctx, stop, sx, groundY, active, time, disco) => {
   }
 }
 
-const drawContact = (ctx, sx, groundY, active, time) => {
+const drawContact = (ctx, sx, groundY, active, time, label) => {
   const x = Math.round(sx)
   // Tower
   ctx.fillStyle = '#8a6a4a'
@@ -345,7 +327,6 @@ const drawContact = (ctx, sx, groundY, active, time) => {
   ctx.fillStyle = active ? '#ffd27a' : '#120f22'
   ctx.fillRect(x - 23, groundY - 20, 8, 2)
   // Sign
-  const label = 'Say hi'
   const tw = textWidth(ctx, label)
   ctx.fillStyle = '#120f22'
   ctx.fillRect(Math.round(x + 18 - tw / 2 - 3), groundY - 36, tw + 6, 10)
@@ -379,11 +360,6 @@ const drawSignpost = (ctx, sx, groundY) => {
   ctx.fillRect(x, groundY - 20, 14, 7)
   ctx.fillRect(x - 2, groundY - 18, 2, 3)
   text(ctx, '?', x + 5, groundY - 21, '#2a1d18')
-}
-
-const drawCat = (ctx, sx, groundY, time) => {
-  const frame = Math.floor(time / 40) % 2 ? 'up' : 'down'
-  ctx.drawImage(art(`cat-${frame}`, CAT[frame]), Math.round(sx), groundY - 10)
 }
 
 const drawCloud = (ctx, sx, sy, w, alpha) => {
@@ -466,7 +442,8 @@ const minaretXs = (cam, vw) => {
 
 // ---------- Component ----------
 
-export default function Game({ contactLinks }) {
+export default function Game({ contactLinks, site }) {
+  const { lang, theme } = site
   const wrapRef = useRef(null)
   const canvasRef = useRef(null)
   const markerRef = useRef(null)
@@ -485,7 +462,15 @@ export default function Game({ contactLinks }) {
   const [best, setBest] = useState(loadBest)
   const [run, setRun] = useState(initialRun)
   const [bookOpen, setBookOpen] = useState(false)
+  const [postcard, setPostcard] = useState(null) // what the open postcard shows, or null
+  const postcardOpenerRef = useRef(null)
   const [shareNote, setShareNote] = useState('')
+  const [look, setLook] = useState(() => cleanLook(loadJson(LOOK_KEY)))
+  const [settings, setSettings] = useState(() => cleanSettings(loadJson(SETTINGS_KEY)))
+  const [purse, setPurse] = useState(loadPurse)
+  const [errands, setErrands] = useState(() => cleanErrands(loadJson(ERRANDS_KEY)))
+  const [hasGhost, setHasGhost] = useState(() => Boolean(cleanGhost(loadJson(GHOST_KEY))))
+  const t = STRINGS[lang]
   const [isTouch] = useState(() => typeof window !== 'undefined' && window.matchMedia('(pointer: coarse)').matches)
 
   useEffect(() => {
@@ -501,7 +486,27 @@ export default function Game({ contactLinks }) {
 
     const s = {
       player: { x: 56, y: -PLAYER_H, vx: 0, vy: 0, onGround: true, face: 1, anim: 0 },
-      keys: { left: false, right: false, jump: false, jumpQueued: false },
+      keys: { left: false, right: false, jump: false, jumpQueued: false, dashQueued: false },
+      airJump: true,
+      dash: { t: 0, ready: 0, fresh: true },
+      echoes: [], // after-images of a dash
+      ledges: [],
+      rides: VEHICLES.map((v) => ({ ...v, x: v.from, vx: 0, wait: 0, rested: true })),
+      ride: null,
+      teaUntil: 0,
+      purse: loadPurse(),
+      errands: cleanErrands(loadJson(ERRANDS_KEY)),
+      ghost: cleanGhost(loadJson(GHOST_KEY)),
+      track: [],
+      pet: null,
+      trail: [],
+      look: cleanLook(loadJson(LOOK_KEY)),
+      settings: cleanSettings(loadJson(SETTINGS_KEY)),
+      words: STRINGS.en, // set with the rest of the visitor's choices, in sync()
+      light: false,
+      stops,
+      mirror: false,
+      sky: 0,
       cam: 0,
       coyote: 0,
       buffer: 0,
@@ -566,11 +571,11 @@ export default function Game({ contactLinks }) {
 
     const popup = (x, y, label, color = '#ffd27a') => s.popups.push({ x, y, label, color, life: 70 })
 
-    const hearts = () => {
+    const hearts = (x = CAT_X, y = 0) => {
       for (let i = 0; i < 3; i += 1) {
         s.particles.push({
-          x: CAT_X + 3 + i * 3,
-          y: -13,
+          x: x + 3 + i * 3,
+          y: y - 13,
           vx: (i - 1) * 0.2,
           vy: -0.45 - i * 0.12,
           g: -0.003,
@@ -622,8 +627,8 @@ export default function Game({ contactLinks }) {
       setSecrets([...s.secrets])
       sound.play('secret')
       burst(x, y, ['#ffd27a', '#fff3c4', '#ff9f43'], 24, 2)
-      popup(x, y - 12, 'Secret!')
-      if (OUTFITS.some((outfit) => outfit.unlock?.secret === id)) popup(x, y - 24, 'New outfit!', '#5ce1c6')
+      popup(x, y - 12, s.words.pops.secret)
+      if (OUTFITS.some((outfit) => outfit.unlock?.secret === id)) popup(x, y - 24, s.words.pops.outfit, '#5ce1c6')
       showToast(`secret:${id}`, 420)
       return true
     }
@@ -634,6 +639,146 @@ export default function Game({ contactLinks }) {
       s.partyUntil = s.time + 480
       if (!reduceMotion) confetti(90)
       if (!findSecret('party', p.x + PLAYER_W / 2, p.y)) sound.play('fanfare')
+    }
+
+    const pay = (amount) => {
+      s.purse = { ...s.purse, have: s.purse.have + amount }
+      saveJson(PURSE_KEY, s.purse)
+      setPurse(s.purse)
+    }
+    const setErrand = (id, stage) => {
+      s.errands = { ...s.errands, [id]: stage }
+      saveJson(ERRANDS_KEY, cleanErrands(s.errands))
+      setErrands(s.errands)
+    }
+
+    const talkTo = (id) => {
+      const who = people.find((one) => one.id === id)
+      const action = personAction(id, s.errands, s.purse.have)
+      const say = (label, color) => popup(who.x, -34, label, color)
+      const reward = (errand) => {
+        setErrand(errand, 'done')
+        pay(ERRAND_REWARD)
+        say(s.words.pops.reward(ERRAND_REWARD))
+        burst(who.x, -20, ['#ffd27a', '#5ce1c6', '#f3ead8'], 18, 1.8)
+        sound.play('fanfare')
+      }
+      if (action === 'tea') {
+        pay(-TEA_PRICE)
+        s.teaUntil = s.time + TEA_FRAMES
+        say(s.words.pops.tea, '#ff9f43')
+        sound.play('tea')
+      } else if (action === 'ask-notes') {
+        setErrand('notes', 'asked')
+        sound.play('ping')
+      } else if (action === 'take-parcel') {
+        setErrand('parcel', 'have')
+        sound.play('collect')
+      } else if (action === 'give-notes') reward('notes')
+      else if (action === 'give-parcel') reward('parcel')
+      else if (id === 'tea') say(s.words.pops.poor(TEA_PRICE))
+      else return false
+      return true
+    }
+
+    const nearestItem = () => {
+      const x = s.player.x + PLAYER_W / 2
+      let best = null
+      for (const item of items) {
+        if (!s.collected.has(item.id) && (!best || Math.abs(item.x - x) < Math.abs(best.x - x))) best = item
+      }
+      return best
+    }
+
+    // E: talk to whoever is here, or do what your job does.
+    const act = () => {
+      begin()
+      const p = s.player
+      if (s.activeId?.startsWith('person:') && talkTo(s.activeId.slice(7))) return
+      if (s.settings.job === 'engineer') {
+        // A plank ahead of you from the ground, or under your feet in the air.
+        const feet = p.y + PLAYER_H
+        const w = 30
+        const ledge = p.onGround
+          ? { x: p.x + PLAYER_W / 2 + p.face * 24 - w / 2, y: feet - 36 }
+          : { x: p.x + PLAYER_W / 2 - w / 2, y: Math.min(-8, feet + 3) }
+        s.ledges = [...s.ledges.slice(1 - LEDGE_MAX), { x: Math.round(ledge.x), y: Math.round(ledge.y), w, until: s.time + LEDGE_FRAMES }]
+        sound.play('build')
+        if (!reduceMotion) burst(ledge.x + w / 2, ledge.y, ['#ffcf4a', '#f3ead8'], 8, 0.9)
+      } else {
+        const next = nearestItem()
+        const x = p.x + PLAYER_W / 2
+        if (!next) popup(x, p.y - 8, s.words.pops.allFound)
+        else {
+          const ahead = next.x > x !== s.mirror // which way the arrow points on screen
+          const away = s.words.pops.metres(Math.max(1, Math.round(Math.abs(next.x - x) / 10)))
+          // The isolates keep the arrow on its own side of an Arabic distance.
+          popup(x, p.y - 8, `\u2066${ahead ? `\u2068${away}\u2069 →` : `← \u2068${away}\u2069`}\u2069`, '#5ce1c6')
+        }
+        sound.play('ping')
+      }
+    }
+
+    const switchJob = () => {
+      const job = s.settings.job === 'engineer' ? 'pm' : 'engineer'
+      setSettings((now) => ({ ...now, job }))
+      popup(s.player.x + PLAYER_W / 2, s.player.y - 8, s.words.jobs[job], '#5ce1c6')
+      sound.play('door')
+    }
+
+    // Rides leave once someone has stood on them for a moment, and come home when they're empty.
+    const stepRides = () => {
+      for (const v of s.rides) {
+        const aboard = s.ride === v.id
+        v.vx = 0
+        if (!v.going) {
+          if (!aboard) v.rested = true
+          v.wait = aboard ? (v.rested ? Math.max(0, v.wait) + 1 : 0) : v.x === v.from ? 0 : Math.min(0, v.wait) - 1
+          if (v.wait > 28 || v.wait < -200) {
+            v.going = v.x === v.from ? 1 : -1
+            v.wait = 0
+          }
+        }
+        if (v.going) {
+          const end = v.going > 0 ? v.to : v.from
+          const move = Math.min(v.speed, Math.abs(end - v.x)) * v.going
+          v.x += move
+          v.vx = move
+          if (v.x === end) {
+            v.going = 0
+            v.rested = false
+          }
+        }
+        if (aboard) s.player.x += v.vx
+      }
+    }
+
+    // The cat walks the path you took, a few steps behind, and sits when it catches up.
+    const stepPet = () => {
+      const p = s.player
+      if (!s.settings.pet || !s.secrets.has('cat')) {
+        s.pet = null
+        return
+      }
+      const feet = p.y + PLAYER_H
+      if (!s.pet || Math.abs(s.pet.x - p.x) > 400) {
+        s.pet = { x: p.x - p.face * 14, y: p.onGround ? feet : 0, right: p.face > 0, ground: true, walking: false }
+        s.trail = []
+      }
+      const last = s.trail[s.trail.length - 1] ?? s.pet
+      if (Math.abs(last.x - p.x) > 0.1 || Math.abs(last.y - feet) > 0.1) s.trail.push({ x: p.x, y: feet, ground: p.onGround })
+      const cat = s.pet
+      const follow = Math.abs(p.x - cat.x) > 15 || !cat.ground || (p.onGround && Math.abs(cat.y - feet) > 2)
+      cat.walking = follow && s.trail.length > 0
+      let steps = follow ? (s.trail.length > 60 ? 3 : s.trail.length > 16 ? 2 : 1) : 0
+      while (steps > 0 && s.trail.length) {
+        const next = s.trail.shift()
+        if (next.x !== cat.x) cat.right = next.x > cat.x
+        cat.x = next.x
+        cat.y = next.y
+        cat.ground = next.ground
+        steps -= 1
+      }
     }
 
     const resize = () => {
@@ -663,9 +808,13 @@ export default function Game({ contactLinks }) {
       const k = s.keys
       s.time += 1
 
+      stepRides()
+      if (s.ledges.length) s.ledges = s.ledges.filter((ledge) => ledge.until > s.time)
+
       const dir = (k.right ? 1 : 0) - (k.left ? 1 : 0)
+      const top = s.time < s.teaUntil ? MAX_SPEED * TEA_BOOST : MAX_SPEED
       if (dir) {
-        p.vx = clamp(p.vx + dir * ACCEL, -MAX_SPEED, MAX_SPEED)
+        p.vx = clamp(p.vx + dir * ACCEL, -top, top)
         p.face = dir
       } else {
         p.vx -= Math.sign(p.vx) * Math.min(Math.abs(p.vx), FRICTION)
@@ -677,12 +826,25 @@ export default function Game({ contactLinks }) {
       } else if (s.buffer > 0) {
         s.buffer -= 1
       }
-      if (p.onGround) s.coyote = 6
-      else if (s.coyote > 0) s.coyote -= 1
+      if (p.onGround) {
+        s.coyote = 6
+        s.airJump = true
+        s.dash.fresh = true
+      } else if (s.coyote > 0) s.coyote -= 1
+
+      // Dash: a short burst straight ahead, once per jump.
+      if (k.dashQueued) {
+        k.dashQueued = false
+        if (s.time >= s.dash.ready && s.dash.fresh) {
+          s.dash = { t: DASH_FRAMES, ready: s.time + DASH_REST, fresh: false }
+          sound.play('dash')
+        }
+      }
 
       // Speedrun: a fresh run's clock starts on the first step or jump.
-      if (s.run.phase === 'armed' && s.started && (dir !== 0 || s.buffer > 0)) {
+      if (s.run.phase === 'armed' && s.started && (dir !== 0 || s.buffer > 0 || s.dash.t > 0)) {
         s.run = { phase: 'running', start: s.time }
+        s.track = []
         setRun({ phase: 'running' })
       }
 
@@ -694,9 +856,24 @@ export default function Game({ contactLinks }) {
         s.squash = { kind: 'stretch', t: 8 }
         sound.play('jump')
         if (!reduceMotion) burst(p.x + PLAYER_W / 2, p.y + PLAYER_H, ['#c9935a', '#a8774e'], 6, 0.8)
+      } else if (s.buffer > 0 && !p.onGround && s.airJump) {
+        // Second jump, in the air
+        p.vy = AIR_JUMP_VELOCITY
+        s.buffer = 0
+        s.airJump = false
+        s.squash = { kind: 'stretch', t: 8 }
+        sound.play('jump2')
+        if (!reduceMotion) burst(p.x + PLAYER_W / 2, p.y + PLAYER_H, ['#f3ead8', '#bcd0ff'], 9, 1)
       }
       if (!k.jump && p.vy < -2) p.vy = -2
       p.vy = Math.min(p.vy + GRAVITY, 7)
+      if (s.dash.t > 0) {
+        s.dash.t -= 1
+        p.vx = p.face * (s.dash.t ? DASH_SPEED : top)
+        p.vy = 0
+        if (!reduceMotion && s.dash.t % 3 === 0) s.echoes.push({ x: p.x, y: p.y, face: p.face, life: 14 })
+      }
+      if (s.echoes.length) s.echoes = s.echoes.filter((echo) => (echo.life -= 1) > 0)
 
       p.x = clamp(p.x + p.vx, WORLD_START + 10, WORLD_WIDTH - PLAYER_W)
       const prevBottom = p.y + PLAYER_H
@@ -704,13 +881,16 @@ export default function Game({ contactLinks }) {
       const wasOnGround = p.onGround
       p.y += p.vy
       p.onGround = false
+      s.ride = null
       if (p.vy >= 0) {
-        for (const pl of solids) {
+        const underfoot = s.ledges.length ? [...solids, ...s.ledges, ...s.rides] : [...solids, ...s.rides]
+        for (const pl of underfoot) {
           const overX = p.x + PLAYER_W > pl.x + 1 && p.x < pl.x + pl.w - 1
           if (overX && prevBottom <= pl.y + 0.01 && p.y + PLAYER_H >= pl.y) {
             p.y = pl.y - PLAYER_H
             p.vy = 0
             p.onGround = true
+            if (pl.speed) s.ride = pl.id
             break
           }
         }
@@ -751,6 +931,27 @@ export default function Game({ contactLinks }) {
       if (s.idle > 600 && s.idle % 45 === 0) popup(pcx + 5, p.y - 2, 'z', '#bcd0ff')
       if (s.idle === 1200) findSecret('nap', pcx, p.y)
 
+      stepPet()
+      if (s.run.phase === 'running') recordGhost(s.track, s.time - s.run.start, p)
+
+      // Dinars, up on the awnings, the roofs and over the rides
+      for (const coin of coins) {
+        if (Math.abs(pcx - coin.x) > 9 || Math.abs(pcy - coin.y) > 11 || s.purse.got.includes(coin.id)) continue
+        s.purse = { got: [...s.purse.got, coin.id], have: s.purse.have + 1 }
+        saveJson(PURSE_KEY, s.purse)
+        setPurse(s.purse)
+        burst(coin.x, coin.y, ['#ffd27a', '#fff3c4'], 6, 1)
+        const all = s.purse.got.length === coins.length
+        popup(coin.x, coin.y - 10, all ? s.words.pops.allCoins : `+1`)
+        sound.play(all ? 'fanfare' : 'coin')
+      }
+      if (s.errands.notes === 'asked' && Math.abs(pcx - NOTES.x) < 11 && Math.abs(pcy - NOTES.y) < 13) {
+        setErrand('notes', 'have')
+        popup(NOTES.x, NOTES.y - 14, s.words.pops.notes)
+        burst(NOTES.x, NOTES.y, ['#f3ead8', '#5a6fd6'], 12, 1.4)
+        sound.play('secret')
+      }
+
       // Collect projects
       for (const item of items) {
         if (s.collected.has(item.id)) continue
@@ -762,7 +963,7 @@ export default function Game({ contactLinks }) {
           burst(item.x, item.y, ['#ffd27a', '#5ce1c6', '#ff9f43', '#f3ead8'], 20, 2)
           const finished = list.length === projects.length
           if (finished) {
-            popup(item.x, item.y - 12, `All ${projects.length}!`)
+            popup(item.x, item.y - 12, s.words.pops.all(projects.length))
             sound.play('fanfare')
             if (!reduceMotion) confetti(70)
           } else {
@@ -778,7 +979,7 @@ export default function Game({ contactLinks }) {
             }
             setMost(s.most)
             if (OUTFITS.some((outfit) => projectsNeeded(outfit) === list.length)) {
-              popup(item.x, item.y - 24, 'New outfit!', '#5ce1c6')
+              popup(item.x, item.y - 24, s.words.pops.outfit, '#5ce1c6')
             }
           }
           if (finished && s.run.phase === 'running') {
@@ -786,7 +987,11 @@ export default function Game({ contactLinks }) {
             const isBest = !s.best || frames < s.best
             s.run = { phase: 'done', frames }
             if (isBest) {
+              if (s.ghost && s.settings.ghost) popup(p.x + PLAYER_W / 2, p.y - 30, s.words.pops.ghost, '#bcd0ff')
               s.best = frames
+              s.ghost = cleanGhost(s.track)
+              saveJson(GHOST_KEY, s.ghost)
+              setHasGhost(Boolean(s.ghost))
               try {
                 localStorage.setItem(BEST_KEY, String(frames))
               } catch {
@@ -807,7 +1012,7 @@ export default function Game({ contactLinks }) {
         findSecret('kleicha', KLEICHA.x, KLEICHA.y)
       }
       if (pcx < DESK_X + 50) findSecret('before', DESK_X + 22, -30)
-      const byCat = Math.abs(pcx - (CAT_X + 6)) < 16 && p.onGround && Math.abs(p.vx) < 0.3 && p.y > -20
+      const byCat = !s.pet && Math.abs(pcx - (CAT_X + 6)) < 16 && p.onGround && Math.abs(p.vx) < 0.3 && p.y > -20
       s.catLove = byCat ? s.catLove + 1 : 0
       if (s.catLove === 40 || (s.catLove > 40 && (s.catLove - 40) % 160 === 0)) {
         hearts()
@@ -822,7 +1027,8 @@ export default function Game({ contactLinks }) {
 
       // Which building are we at?
       let here = null
-      if (pcx > CONTACT_X - 34) here = 'contact'
+      if (s.ride) here = null
+      else if (pcx > CONTACT_X - 34) here = 'contact'
       else {
         for (const stop of stops) {
           if (pcx > stop.x - 10 && pcx < stop.x + stop.building.w + 10) {
@@ -830,12 +1036,17 @@ export default function Game({ contactLinks }) {
             break
           }
         }
+        if (!here && p.y > -20) {
+          const who = people.find((one) => Math.abs(pcx - one.x) < 18)
+          if (who) here = `person:${who.id}`
+        }
       }
       if (here !== s.activeId) {
+        const building = here && !here.startsWith('person:')
         s.activeId = here
         setActiveId(here)
-        if (here) sound.play('door')
-        if (here && s.toastId) {
+        if (building) sound.play('door')
+        if (building && s.toastId) {
           s.toastId = null
           setToastId(null)
         }
@@ -893,7 +1104,7 @@ export default function Game({ contactLinks }) {
           bird.y += Math.sin((s.time + bird.phase) * 0.05) * 0.08
           return bird.x > -80 && bird.x < s.view.w + 80
         })
-        const night = clamp(1 - (s.cam / Math.max(1, WORLD_WIDTH - s.view.w)) * 1.35, 0, 1)
+        const night = clamp(1 - s.sky * 1.35, 0, 1)
         if (night > 0.4 && Math.random() < 1 / 480) {
           s.shooters.push({ x: s.view.w * (0.3 + Math.random() * 0.7), y: 8 + Math.random() * 40, life: 32 })
         }
@@ -911,24 +1122,33 @@ export default function Game({ contactLinks }) {
       s.cam += (target - s.cam) * 0.12
 
       if (markerRef.current) {
-        markerRef.current.style.left = `${(clamp(pcx, 0, WORLD_WIDTH) / WORLD_WIDTH) * 100}%`
+        markerRef.current.style.insetInlineStart = `${(clamp(pcx, 0, WORLD_WIDTH) / WORLD_WIDTH) * 100}%`
       }
     }
 
     const render = () => {
       const { scale, w: vw, h: vh } = s.view
-      ctx.setTransform(scale, 0, 0, scale, 0, 0)
+      // Arabic reads right to left, so the whole street is mirrored and you walk the other way.
+      if (s.mirror) ctx.setTransform(-scale, 0, 0, scale, vw * scale, 0)
+      else ctx.setTransform(scale, 0, 0, scale, 0, 0)
+      setMirrored(s.mirror)
       ctx.imageSmoothingEnabled = false
       const cam = Math.round(s.cam)
       const groundY = Math.round(vh - Math.max(40, vh * 0.16))
       s.groundY = groundY
-      const t = clamp(s.cam / Math.max(1, WORLD_WIDTH - vw), 0, 1)
+      // t is how far night has turned to sunrise: with the story, or fixed by the visitor.
+      const story = clamp(s.cam / Math.max(1, WORLD_WIDTH - vw), 0, 1)
+      // noon is how far sunrise has turned to midday. In the light theme the story runs from sunrise to midday instead.
+      const t = { night: 0.04, sunrise: 0.86, day: 1 }[s.settings.time] ?? (s.light ? 0.86 : story)
+      const noon = { night: 0, sunrise: 0, day: 1 }[s.settings.time] ?? (s.light ? clamp(0.45 + story * 0.8, 0, 1) : 0)
+      const tone = (night, sunrise, midday) => mix3(night, sunrise, midday, t, noon)
+      s.sky = t
       const disco = s.party && s.time < s.partyUntil
 
       // Sky: night in 2017, sunrise by 2026.
       const sky = ctx.createLinearGradient(0, 0, 0, groundY)
-      sky.addColorStop(0, mix('#0a0d2a', '#3b4f99', t))
-      sky.addColorStop(1, mix('#2a2356', '#ffad6b', t))
+      sky.addColorStop(0, tone('#0a0d2a', '#3b4f99', '#3f8fd6'))
+      sky.addColorStop(1, tone('#2a2356', '#ffad6b', '#cfeaf5'))
       ctx.fillStyle = sky
       ctx.fillRect(0, 0, vw, vh)
 
@@ -960,7 +1180,8 @@ export default function Game({ contactLinks }) {
       }
       if (t > 0.45) {
         const rise = (t - 0.45) / 0.55
-        const sunY = groundY - 6 - rise * 80
+        const low = groundY - 6 - rise * 80
+        const sunY = low + (46 - low) * noon
         const sunX = vw * 0.82
         ctx.globalAlpha = 0.16
         disc(ctx, sunX, sunY, 24, '#ffd27a')
@@ -972,26 +1193,34 @@ export default function Game({ contactLinks }) {
       ctx.fillStyle = mix('#05040f', '#3a2440', t)
       for (const bird of s.birds) drawBird(ctx, bird.x, bird.y, Math.floor((s.time + bird.phase) / 9) % 2 === 0)
 
-      // Far city
-      const far = mix('#1b1940', '#6a4f78', t)
+      // Far city: in ruins after 2017, rebuilt a block at a time as the years go by.
+      const year = cityYear(cam, vw)
+      const far = tone('#1b1940', '#6a4f78', '#7d95b8')
+      const farScaf = tone('#363170', '#8f6f88', '#9aabc6')
+      const farHole = tone('#0c0a22', '#4a3654', '#5f7699')
       ctx.fillStyle = far
       const farOffset = -((cam * 0.15) % SKYLINE_WIDTH)
       for (let tile = farOffset - SKYLINE_WIDTH; tile < vw; tile += SKYLINE_WIDTH) {
         for (const b of skyline) {
           const bx = Math.round(tile + b.x)
           if (bx > vw || bx + b.w < 0) continue
-          ctx.fillRect(bx, groundY - 12 - b.h, b.w, b.h + 12)
-          if (b.dome) dome(ctx, bx + b.w / 2, groundY - 12 - b.h, Math.round(b.w / 3), far)
-          if (b.mast) ctx.fillRect(bx + 3, groundY - 20 - b.h, 1, 8)
+          const { grow, h } = farBuilding(b, year)
           ctx.fillStyle = far
+          ctx.fillRect(bx, groundY - 12 - h, b.w, h + 12)
+          if (grow === 0) ruin(ctx, bx, groundY - 12 - h, b, far, farHole)
+          else if (grow < 1) scaffold(ctx, bx, groundY - 12 - h, b.w, groundY - 12 - b.h, farScaf)
+          else {
+            if (b.dome) dome(ctx, bx + b.w / 2, groundY - 12 - b.h, Math.round(b.w / 3), far)
+            if (b.mast) ctx.fillRect(bx + 3, groundY - 20 - b.h, 1, 8)
+          }
         }
       }
-      // Far windows twinkle a little at night.
+      // Far windows twinkle a little at night, in the buildings that are finished.
       if (t < 0.7) {
         ctx.fillStyle = `rgba(255,210,122,${0.5 * (1 - t / 0.7)})`
         for (let tile = farOffset - SKYLINE_WIDTH; tile < vw; tile += SKYLINE_WIDTH) {
           skyline.forEach((b, i) => {
-            if (i % 3) return
+            if (i % 3 || farBuilding(b, year).grow < 1) return
             const bx = Math.round(tile + b.x)
             if (bx > vw || bx + b.w < 0) return
             ctx.fillRect(bx + 3, groundY - 6 - b.h + 6, 1, 1)
@@ -1000,34 +1229,59 @@ export default function Game({ contactLinks }) {
         }
       }
 
-      // Mid layer: the minaret and mosque domes.
-      const mid = mix('#2b2752', '#8b5e6c', t)
-      const band = mix('#3a3566', '#b07a74', t)
+      // Cranes over the sites being rebuilt
+      const craneColor = tone('#3a3262', '#9a6476', '#b98a4e')
+      const craneOffset = -((cam * 0.25) % CRANE_TILE)
+      for (let tile = craneOffset - CRANE_TILE; tile < vw + 60; tile += CRANE_TILE) {
+        for (const c of CRANES) {
+          const alpha = craneAlpha(c, year)
+          const cx = Math.round(tile + c.x)
+          if (alpha <= 0 || cx > vw + 60 || cx < -60) continue
+          ctx.globalAlpha = alpha
+          crane(ctx, cx, groundY - 10, c, craneColor, reduceMotion ? 0 : s.time, t < 0.7)
+          ctx.globalAlpha = 1
+        }
+      }
+
+      // Mid layer: the minaret and mosque domes, rebuilt from late 2022 and whole again by 2025.
+      const mid = tone('#2b2752', '#8b5e6c', '#a98a72')
+      const band = tone('#3a3566', '#b07a74', '#cfae8c')
+      const hadba = minaretState(year)
+      s.minaretTop = groundY - 8 - 15 - hadba.rows - (hadba.whole ? 10 : 0)
       for (const mx of minaretXs(cam, vw)) {
         ctx.fillStyle = mid
-        minaret(ctx, mx, groundY - 8, mid, band)
+        minaret(ctx, mx, groundY - 8, mid, band, hadba, tone('#4a4478', '#c4927c', '#d3b48e'))
       }
 
       // Tigris, with a boat drifting along
-      ctx.fillStyle = mix('#151b40', '#c9867a', t)
+      ctx.fillStyle = tone('#151b40', '#c9867a', '#4f9cc4')
       ctx.fillRect(0, groundY - 9, vw, 9)
-      ctx.fillStyle = mix('#2a3570', '#ffd0a0', t)
+      ctx.fillStyle = tone('#2a3570', '#ffd0a0', '#a9dcec')
       for (let i = 0; i < 26; i += 1) {
         const rx = (((i * 53 - cam * 0.5 + s.time * (reduceMotion ? 0 : 0.15)) % vw) + vw) % vw
         ctx.fillRect(Math.round(rx), groundY - 7 + (i % 3) * 2, 4 + (i % 3) * 2, 1)
       }
+      // A bridge over the river: broken at first, patched in late 2019, then lit.
+      const bridgeOffset = -((cam * 0.5) % BRIDGE_TILE)
+      for (let bx = bridgeOffset - BRIDGE_TILE + 520; bx < vw + 20; bx += BRIDGE_TILE) {
+        if (bx + 170 < 0) continue
+        bridge(ctx, bx, groundY, year, tone('#4a4380', '#b07c80', '#a8927e'), t < 0.75)
+      }
       const loop = vw + 300
       const boatX = ((((500 - cam * 0.5 + s.time * (reduceMotion ? 0 : 0.1)) % loop) + loop) % loop) - 150
-      drawBoat(ctx, boatX, groundY - 6, mix('#120f26', '#4a3048', t), t < 0.6)
+      drawBoat(ctx, boatX, groundY - 6, tone('#120f26', '#4a3048', '#5a3f38'), t < 0.6)
 
       // Palms along the bank
-      const palmColor = mix('#151233', '#4a3048', t)
+      const palmColor = tone('#151233', '#4a3048', '#3f6b46')
       const palmOffset = -((cam * 0.6) % 300)
       for (let px = palmOffset - 300; px < vw + 30; px += 300) {
         const sway = reduceMotion ? 0 : Math.sin(s.time * 0.03 + px) * 1.2
         palm(ctx, px + 40, groundY - 2, palmColor, sway)
         palm(ctx, px + 190, groundY - 2, palmColor, -sway)
       }
+
+      const boat = s.rides[0]
+      if (boat.x - cam > -50 && boat.x - cam < vw + 30) drawVehicle(ctx, boat, boat.x - cam, groundY, s.time)
 
       // Ground
       ctx.save()
@@ -1047,16 +1301,24 @@ export default function Game({ contactLinks }) {
         text(ctx, String(year), sx - textWidth(ctx, String(year)) / 2, groundY + 11, '#ffd27a')
       }
 
+      // Street life: rubble in 2017, barriers while work goes on, then lamps and flower boxes.
+      const onScreen = (x) => x - cam > -30 && x - cam < vw + 30
+      for (const [i, x] of RUBBLE.entries()) if (onScreen(x)) rubble(ctx, x - cam, groundY, i * 11 + 3)
+      for (const x of BARRIERS) if (onScreen(x)) barrier(ctx, x - cam, groundY, s.time, t < 0.75)
+      const glow = clamp((0.85 - t) / 0.3, 0, 1)
+      for (const x of LAMPS) if (onScreen(x)) lamp(ctx, x - cam, groundY, glow)
+      for (const [i, x] of PLANTERS.entries()) if (onScreen(x)) planter(ctx, x - cam, groundY, i)
+
       // Buildings
-      for (const stop of stops) {
+      for (const stop of s.stops) {
         const sx = stop.x - cam
         if (sx > vw + 20 || sx + stop.building.w < -20) continue
         drawBuilding(ctx, stop, sx, groundY, s.activeId === stop.id, s.time, disco)
       }
-      if (CONTACT_X - cam < vw + 40) drawContact(ctx, CONTACT_X - cam, groundY, s.activeId === 'contact', s.time)
+      if (CONTACT_X - cam < vw + 40) drawContact(ctx, CONTACT_X - cam, groundY, s.activeId === 'contact', s.time, s.words.sayHi)
       if (DESK_X - cam > -80 && DESK_X - cam < vw) drawDesk(ctx, DESK_X - cam, groundY, s.time)
       if (18 - cam > -20 && 18 - cam < vw) drawSignpost(ctx, 18 - cam, groundY)
-      if (CAT_X - cam > -20 && CAT_X - cam < vw + 20) drawCat(ctx, CAT_X - cam, groundY, s.time)
+      if (!s.pet && CAT_X - cam > -20 && CAT_X - cam < vw + 20) drawCat(ctx, CAT_X - cam, groundY, s.time, { coat: s.settings.coat })
 
       // Platforms
       for (const pl of platforms) {
@@ -1072,6 +1334,27 @@ export default function Game({ contactLinks }) {
         ctx.fillStyle = '#4f3529'
         for (let bx = sx + 7; bx < sx + pl.w - 2; bx += 8) ctx.fillRect(bx, sy + 2, 1, 3)
       }
+      for (const a of awnings) if (a.x - cam < vw && a.x + a.w - cam > 0) drawAwning(ctx, a.x - cam, groundY, a)
+      for (const ledge of s.ledges) drawLedge(ctx, ledge.x - cam, groundY, ledge, ledge.until - s.time)
+      for (const v of VEHICLES) {
+        for (const x of [v.from - 8, v.to + v.w + 8]) if (onScreen(x)) drawStopSign(ctx, x - cam, groundY)
+      }
+      const bus = s.rides[1]
+      if (bus.x - cam > -60 && bus.x - cam < vw + 10) drawVehicle(ctx, bus, bus.x - cam, groundY, s.time, s.words.busLabel)
+      for (const who of people) {
+        if (!onScreen(who.x)) continue
+        drawPerson(ctx, who, who.x - cam, groundY, {
+          faceLeft: s.player.x < who.x,
+          time: reduceMotion ? 0 : s.time,
+          bubble: who.id !== 'tea' && personAction(who.id, s.errands, 0) !== null,
+        })
+      }
+      for (const coin of coins) {
+        if (onScreen(coin.x) && !s.purse.got.includes(coin.id)) drawCoin(ctx, coin.x - cam, groundY + coin.y, reduceMotion ? 0 : s.time)
+      }
+      if (s.errands.notes === 'asked' && onScreen(NOTES.x)) {
+        drawCarried(ctx, NOTES.x - cam, groundY + NOTES.y - 6 + (reduceMotion ? 0 : Math.round(Math.sin(s.time * 0.06) * 2)), 'notes')
+      }
       for (const cloud of clouds) {
         if (cloud.x - cam > vw || cloud.x + cloud.w - cam < 0) continue
         drawCloud(ctx, cloud.x - cam, groundY + cloud.y, cloud.w, 0.55)
@@ -1079,6 +1362,19 @@ export default function Game({ contactLinks }) {
       if (!s.secrets.has('kleicha') && KLEICHA.x - cam > -20 && KLEICHA.x - cam < vw + 20) {
         const bob = reduceMotion ? 0 : Math.round(Math.sin(s.time * 0.05) * 1.5)
         ctx.drawImage(art('icon-kleicha', ICONS.kleicha), Math.round(KLEICHA.x - cam - 6), groundY + KLEICHA.y - 6 + bob)
+      }
+
+      drawWeather(ctx, s.settings.weather, { vw, vh, groundY, cam, time: s.time, still: reduceMotion })
+
+      // The product manager can see where every project is: a beam of light over each one.
+      if (s.settings.job === 'pm') {
+        for (const item of items) {
+          if (s.collected.has(item.id) || !onScreen(item.x)) continue
+          ctx.fillStyle = 'rgba(92,225,198,0.10)'
+          ctx.fillRect(Math.round(item.x - cam - 8), 0, 16, groundY)
+          ctx.fillStyle = 'rgba(92,225,198,0.16)'
+          ctx.fillRect(Math.round(item.x - cam - 3), 0, 6, groundY)
+        }
       }
 
       // Floating project items
@@ -1106,7 +1402,7 @@ export default function Game({ contactLinks }) {
       else if (Math.abs(p.vx) > 0.25) frame = Math.floor(p.anim) % 2 ? 'walk' : 'idle'
       const blinking = p.onGround && (s.idle > 600 || s.time % 230 < 7)
       const key = s.party ? `${frame}-party` : blinking ? `${frame}-blink` : frame
-      const img = art(`player-${s.outfit}-${key}`, outfitSprite(s.outfit, key))
+      const img = art(`player-${spriteKey(s.outfit, key, s.look)}`, outfitSprite(s.outfit, key, s.look))
       let w = PLAYER_W
       let h = PLAYER_H
       if (s.squash.t > 0 && !reduceMotion) {
@@ -1115,6 +1411,26 @@ export default function Game({ contactLinks }) {
       }
       const px = Math.round(p.x - cam - (w - PLAYER_W) / 2)
       const py = Math.round(groundY + p.y + (PLAYER_H - h))
+      const faint = (at, alpha, frameKey) => {
+        const x = Math.round(at.x - cam)
+        ctx.save()
+        ctx.globalAlpha = alpha
+        if (at.face < 0) {
+          ctx.translate(x * 2 + PLAYER_W, 0)
+          ctx.scale(-1, 1)
+        }
+        ctx.drawImage(art(`player-${spriteKey(s.outfit, frameKey, s.look)}`, outfitSprite(s.outfit, frameKey, s.look)), x, Math.round(groundY + at.y - HAT_ROWS))
+        ctx.restore()
+      }
+      // Your best run, running beside you
+      if (s.run.phase === 'running' && s.ghost && s.settings.ghost) {
+        const ghost = ghostAt(s.ghost, s.time - s.run.start)
+        if (ghost) faint(ghost, 0.38, ghost.moving && Math.floor(s.time / 6) % 2 ? 'walk' : 'idle')
+      }
+      for (const echo of s.echoes) faint(echo, echo.life / 40, 'walk')
+      if (s.pet) {
+        drawCat(ctx, s.pet.x - cam - 1, groundY + s.pet.y, s.time, { coat: s.settings.coat, walking: s.pet.walking, right: s.pet.right })
+      }
       ctx.fillStyle = 'rgba(0,0,0,0.25)'
       ctx.fillRect(Math.round(p.x - cam) + 1, groundY - 1 + (p.onGround ? p.y + PLAYER_H : 0), PLAYER_W - 2, 1)
       // The art has HAT_ROWS of headroom for hats; scale it with the body so squash still works.
@@ -1128,6 +1444,16 @@ export default function Game({ contactLinks }) {
         ctx.restore()
       } else {
         ctx.drawImage(img, px, py - lift, w, artH)
+      }
+
+      const carrying = errandIcon(s.errands)
+      if (carrying) drawCarried(ctx, p.x + PLAYER_W / 2 - cam, py - lift - 11, carrying)
+      // Chai left, as a little bar underfoot
+      if (s.time < s.teaUntil) {
+        ctx.fillStyle = '#120f22'
+        ctx.fillRect(px - 2, py + h + 2, 14, 3)
+        ctx.fillStyle = '#ff9f43'
+        ctx.fillRect(px - 1, py + h + 3, Math.ceil((12 * (s.teaUntil - s.time)) / TEA_FRAMES), 1)
       }
 
       // Particles
@@ -1152,6 +1478,8 @@ export default function Game({ contactLinks }) {
         text(ctx, pop.label, pop.x - cam - tw / 2, groundY + pop.y, pop.color)
       }
       ctx.globalAlpha = 1
+
+      setMirrored(false)
 
       // The run clock lives in the HUD; written here so React doesn't re-render every frame.
       if (timerRef.current) {
@@ -1185,6 +1513,9 @@ export default function Game({ contactLinks }) {
       }
     }
 
+    // Which way in the world a key or button on this side of the screen goes.
+    const side = (onScreenLeft) => (onScreenLeft !== s.mirror ? 'left' : 'right')
+
     const releaseKeys = () => {
       s.keys.left = false
       s.keys.right = false
@@ -1197,11 +1528,18 @@ export default function Game({ contactLinks }) {
       const target = event.target instanceof Element ? event.target : null
       if ((key === ' ' || key === 'Enter') && target?.closest('a, button')) return
       let handled = true
-      if (key === 'ArrowLeft' || key === 'a' || key === 'A') s.keys.left = down
-      else if (key === 'ArrowRight' || key === 'd' || key === 'D') s.keys.right = down
+      if (key === 'ArrowLeft' || key === 'a' || key === 'A') s.keys[side(true)] = down
+      else if (key === 'ArrowRight' || key === 'd' || key === 'D') s.keys[side(false)] = down
       else if (key === 'ArrowUp' || key === ' ' || key === 'w' || key === 'W') {
         if (down && !event.repeat) s.keys.jumpQueued = true
         s.keys.jump = down
+      } else if (key === 'Shift' || key === 'x' || key === 'X') {
+        if (!s.started) return // Shift+Tab on the title card isn't a dash
+        if (down && !event.repeat) s.keys.dashQueued = true
+      } else if (key === 'e' || key === 'E') {
+        if (down && !event.repeat) act()
+      } else if (key === 'q' || key === 'Q') {
+        if (down && !event.repeat) switchJob()
       } else handled = false
       if (handled) {
         event.preventDefault()
@@ -1226,22 +1564,35 @@ export default function Game({ contactLinks }) {
     const toView = (event) => {
       const rect = canvas.getBoundingClientRect()
       return {
-        x: ((event.clientX - rect.left) / rect.width) * s.view.w,
+        x: (s.mirror ? rect.right - event.clientX : event.clientX - rect.left) * (s.view.w / rect.width),
         y: ((event.clientY - rect.top) / rect.height) * s.view.h,
       }
     }
     const minaretAt = ({ x, y }) => {
       const baseY = s.groundY - 8
-      return minaretXs(Math.round(s.cam), s.view.w).find((mx) => x > mx - 9 && x < mx + 14 && y > baseY - 88 && y < baseY - 12)
+      const top = s.minaretTop ?? baseY - 88
+      return minaretXs(Math.round(s.cam), s.view.w).find((mx) => x > mx - 9 && x < mx + 14 && y > top - 3 && y < baseY - 12)
     }
     const playerAt = ({ x, y }) => {
       const px = s.player.x - Math.round(s.cam)
       const py = s.groundY + s.player.y
       return x > px - 5 && x < px + PLAYER_W + 5 && y > py - 5 && y < py + PLAYER_H + 5
     }
+    const petAt = ({ x, y }) => {
+      if (!s.pet) return false
+      const cx = s.pet.x - Math.round(s.cam)
+      const cy = s.groundY + s.pet.y
+      return x > cx - 4 && x < cx + 15 && y > cy - 15 && y < cy + 3
+    }
     const onPointerDown = (event) => {
       sound.unlock()
       const point = toView(event)
+      if (petAt(point)) {
+        if (!reduceMotion) hearts(s.pet.x, s.pet.y)
+        if (s.settings.petName.trim()) popup(s.pet.x + 6, s.pet.y - 16, s.settings.petName.trim(), '#ff8fa3')
+        sound.play('meow')
+        return
+      }
       const mx = minaretAt(point)
       if (mx !== undefined) {
         const wx = mx + 3 + Math.round(s.cam)
@@ -1263,7 +1614,7 @@ export default function Game({ contactLinks }) {
     const onPointerMove = (event) => {
       if (event.pointerType !== 'mouse') return
       const point = toView(event)
-      canvas.style.cursor = minaretAt(point) !== undefined || playerAt(point) ? 'pointer' : ''
+      canvas.style.cursor = minaretAt(point) !== undefined || playerAt(point) || petAt(point) ? 'pointer' : ''
     }
 
     const warp = (x) => {
@@ -1282,8 +1633,12 @@ export default function Game({ contactLinks }) {
         if (key === 'jump') {
           if (down) s.keys.jumpQueued = true
           s.keys.jump = down
+        } else if (key === 'dash') {
+          if (down) s.keys.dashQueued = true
+        } else if (key === 'use') {
+          if (down) act()
         } else {
-          s.keys[key] = down
+          s.keys[side(key === 'left')] = down
         }
         if (down) begin()
       },
@@ -1292,8 +1647,19 @@ export default function Game({ contactLinks }) {
         s.paused = on
         if (on) releaseKeys()
       },
-      setOutfit: (id) => {
+      act,
+      switchJob,
+      // Everything the visitor can choose, copied from React whenever it changes.
+      sync: ({ outfit: id, look: face, settings: chosen, lang: tongue, theme: mode }) => {
+        s.light = mode === 'light'
         s.outfit = id
+        s.look = face
+        s.settings = chosen
+        s.words = STRINGS[tongue]
+        s.stops = stops.map((stop) => localize(stop, stop.kind === 'work' ? 'work' : 'mentoring', tongue))
+        s.mirror = STRINGS[tongue].dir === 'rtl'
+        releaseKeys()
+        if (!s.raf) render()
       },
       // Clears found projects (not secrets or outfits) and arms the clock at the start of the street.
       newRun: () => {
@@ -1303,6 +1669,10 @@ export default function Game({ contactLinks }) {
         s.run = { phase: 'armed' }
         setRun({ phase: 'armed' })
         s.reachedEnd = false
+        s.ledges = []
+        s.teaUntil = 0
+        s.ride = null
+        for (const v of s.rides) Object.assign(v, { x: v.from, vx: 0, wait: 0, going: 0, rested: true })
         s.toastId = null
         setToastId(null)
         warp(56)
@@ -1359,6 +1729,14 @@ export default function Game({ contactLinks }) {
     }
   }, [soundOn])
 
+  // Hand choices to the game loop, and remember them.
+  useEffect(() => {
+    apiRef.current?.sync({ outfit, look, settings, lang, theme })
+    saveJson(LOOK_KEY, look)
+    saveJson(SETTINGS_KEY, settings)
+  }, [outfit, look, settings, lang, theme])
+  const choose = (change) => setSettings((now) => ({ ...now, ...change }))
+
   const toggleSound = () => {
     soundRef.current?.unlock()
     setSoundOn((on) => !on)
@@ -1374,9 +1752,32 @@ export default function Game({ contactLinks }) {
     apiRef.current?.setPaused(false)
     bookButtonRef.current?.focus()
   }, [])
+  // Works from a dialog or the book. `frames` is the time to print on it, if there is one.
+  const openPostcard = (event, frames) => {
+    postcardOpenerRef.current = event.currentTarget
+    setBookOpen(false)
+    setPostcard({
+      lang,
+      outfit,
+      look,
+      coat: settings.coat,
+      found: collected.length,
+      total: projects.length,
+      secrets: secrets.length,
+      totalSecrets: SECRETS.length,
+      foundSecrets: secrets,
+      frames,
+    })
+    apiRef.current?.setPaused(true)
+  }
+  const closePostcard = useCallback(() => {
+    setPostcard(null)
+    apiRef.current?.setPaused(false)
+    const opener = postcardOpenerRef.current
+    ;(opener?.isConnected ? opener : bookButtonRef.current)?.focus({ preventScroll: true })
+  }, [])
   const wear = (id) => {
     setOutfit(id)
-    apiRef.current?.setOutfit(id)
     try {
       localStorage.setItem(OUTFIT_KEY, id)
     } catch {
@@ -1384,8 +1785,8 @@ export default function Game({ contactLinks }) {
     }
   }
   const share = async (frames) => {
-    const result = await shareTime(frames, projects.length)
-    setShareNote(result === 'copied' ? 'Copied to your clipboard.' : result === 'failed' ? 'Couldn’t share from this browser.' : '')
+    const result = await shareTime(frames, projects.length, lang)
+    setShareNote(result === 'copied' ? t.copied : result === 'failed' ? t.cantShare : '')
   }
 
   const hold = (key) => ({
@@ -1403,9 +1804,9 @@ export default function Game({ contactLinks }) {
     onContextMenu: (event) => event.preventDefault(),
   })
 
-  const secret = toastId?.startsWith('secret:') ? SECRETS.find((item) => `secret:${item.id}` === toastId) : null
+  const secret = toastId?.startsWith('secret:') ? localize(SECRETS.find((item) => `secret:${item.id}` === toastId), 'secrets', lang) : null
   const finish = toastId === 'finish' && run.phase === 'done'
-  const toast = toastId && !secret && !finish ? projects.find((p) => p.id === toastId) : null
+  const toast = toastId && !secret && !finish ? localize(projects.find((p) => p.id === toastId), 'projects', lang) : null
   // The outfit this moment unlocked, if any: a secret's own outfit, or a project-count milestone.
   const newOutfit = secret
     ? OUTFITS.find((item) => item.unlock?.secret === secret.id)
@@ -1414,13 +1815,15 @@ export default function Game({ contactLinks }) {
       : null
   const outfitLine = newOutfit ? (
     <p className="dialog-meta dialog-unlock">
-      New outfit: {newOutfit.name}.{' '}
+      {t.newOutfit(localize(newOutfit, 'outfits', lang).name)}{' '}
       <button type="button" className="dialog-link" onClick={openBook}>
-        Wear it from the book
+        {t.wearIt}
       </button>
     </p>
   ) : null
-  const stop = activeId && activeId !== 'contact' ? stops.find((s) => s.id === activeId) : null
+  const rawStop = activeId && activeId !== 'contact' ? stops.find((s) => s.id === activeId) : null
+  const stop = rawStop ? localize(rawStop, rawStop.kind === 'work' ? 'work' : 'mentoring', lang) : null
+  const personId = activeId?.startsWith('person:') ? activeId.slice(7) : null
   const allFound = collected.length === projects.length
   const allSecrets = secrets.length === SECRETS.length
 
@@ -1431,10 +1834,18 @@ export default function Game({ contactLinks }) {
         <PixelIcon name={secret.icon} size={36} className="dialog-icon" />
         <div>
           <p className="dialog-kicker">
-            Secret found · {secrets.length} of {SECRETS.length}
+            {t.secretKicker(secrets.length, SECRETS.length)}
           </p>
           <h3>{secret.title}</h3>
           <p>{secret.text}</p>
+          {secret.id === 'cat' && !settings.pet ? (
+            <p className="dialog-meta dialog-unlock">
+              {t.newFriend}{' '}
+              <button type="button" className="dialog-link" onClick={() => choose({ pet: true })}>
+                {t.askCat}
+              </button>
+            </p>
+          ) : null}
           {outfitLine}
         </div>
       </>
@@ -1445,14 +1856,18 @@ export default function Game({ contactLinks }) {
         <PixelIcon name="trophy" size={36} className="dialog-icon" />
         <div>
           <p className="dialog-kicker">
-            All {projects.length} projects{run.isBest ? ' · New best!' : ''}
+            {t.allProjects(projects.length)}
+            {run.isBest ? ` · ${t.newBest}` : ''}
           </p>
           <h3 className="dialog-time">{formatTime(run.frames)}</h3>
-          <p>{run.isBest ? 'Your fastest run yet.' : `Your best is ${formatTime(best)}.`}</p>
+          <p>{run.isBest ? t.fastest : t.yourBest(formatTime(best))}</p>
           {outfitLine}
+          <button type="button" className="dialog-button" onClick={(event) => openPostcard(event, run.frames)}>
+            {t.getPostcard}
+          </button>
           <p className="dialog-meta">
             <button type="button" className="dialog-link" onClick={() => share(run.frames)}>
-              Share this time
+              {t.shareTimeOnly}
             </button>
             {shareNote ? ` · ${shareNote}` : ''}
           </p>
@@ -1465,25 +1880,25 @@ export default function Game({ contactLinks }) {
         <PixelIcon name={toast.icon} size={36} className="dialog-icon" />
         <div>
           <p className="dialog-kicker">
-            Found {collected.length} of {projects.length}
-            {toast.status ? ` · ${toast.status}` : ''}
+            {t.foundKicker(collected.length, projects.length)}
+            {toast.status ? ` · ${localStatus(toast.status, lang)}` : ''}
           </p>
           <h3>{toast.name}</h3>
           <p>{toast.about}</p>
           <p className="dialog-meta">
             {toast.stack.join(' · ')}
-            {toast.href ? (
-              <>
+            {outsideLinks(toast).map((link) => (
+              <span key={link.href}>
                 {' · '}
-                <a href={toast.href} target="_blank" rel="noreferrer">
-                  Open site ↗
+                <a href={link.href} target="_blank" rel="noreferrer">
+                  {link.label === 'Open site' ? t.openSite : link.label} ↗
                 </a>
-              </>
-            ) : null}
+              </span>
+            ))}
             {caseStudies[toast.id] ? (
               <>
                 {' · '}
-                <a href={casePath(toast.id)}>Case study →</a>
+                <a href={casePath(toast.id, lang)}>{t.caseStudy}</a>
               </>
             ) : null}
           </p>
@@ -1496,8 +1911,8 @@ export default function Game({ contactLinks }) {
       <>
         <PixelIcon name="mail" size={36} className="dialog-icon" />
         <div>
-          <p className="dialog-kicker">{allFound ? `You found all ${projects.length} projects` : 'End of the road, for now'}</p>
-          <h3>Say hi</h3>
+          <p className="dialog-kicker">{allFound ? t.foundAll(projects.length) : t.endOfRoad}</p>
+          <h3>{t.sayHi}</h3>
           <div className="dialog-links">
             {contactLinks.map((link) => (
               <a
@@ -1506,16 +1921,18 @@ export default function Game({ contactLinks }) {
                 {...(link.href.startsWith('http') ? { target: '_blank', rel: 'noreferrer' } : {})}
               >
                 <PixelIcon name={link.icon} size={16} />
-                {link.label}
+                {t.contact[link.label] ?? link.label}
               </a>
             ))}
           </div>
+          <button type="button" className="dialog-button" onClick={(event) => openPostcard(event, best)}>
+            {t.getPostcard}
+          </button>
           <p className="dialog-meta">
-            {secrets.length} of {SECRETS.length} secrets found.{' '}
-            {allSecrets ? 'All of them. Respect.' : 'Some are hiding in plain sight.'}
-            {best ? ` Best run: ${formatTime(best)}.` : ''}{' '}
+            {t.secretsCount(secrets.length, SECRETS.length)} {allSecrets ? t.allSecrets : t.someSecrets}
+            {best ? ` ${t.bestRun(formatTime(best))}` : ''}{' '}
             <button type="button" className="dialog-link" onClick={openBook}>
-              Open the book
+              {t.openTheBook}
             </button>
           </p>
         </div>
@@ -1527,7 +1944,7 @@ export default function Game({ contactLinks }) {
         <PixelIcon name={stop.kind === 'work' ? 'briefcase' : stop.icon} size={36} className="dialog-icon" />
         <div>
           <p className="dialog-kicker">
-            {stop.period} · {stop.kind === 'work' ? stop.role : 'Mentoring'}
+            {stop.period} · {stop.kind === 'work' ? stop.role : t.mentoring}
           </p>
           <h3>{stop.kind === 'work' ? stop.org : stop.name}</h3>
           <p>{stop.about}</p>
@@ -1541,6 +1958,29 @@ export default function Game({ contactLinks }) {
         </div>
       </>
     )
+  } else if (personId) {
+    const words = t.people[personId]
+    const action = personAction(personId, errands, purse.have)
+    const stage = personId === 'pharmacist' || personId === 'colleague' ? errands.parcel : personId === 'student' ? errands.notes : null
+    const line = personId === 'tea' && !action ? words.poor : (stage && words[stage]) || words.text
+    dialog = (
+      <>
+        <PixelIcon name={personId === 'tea' ? 'tea' : personId === 'grandma' ? 'kleicha' : 'bubble'} size={36} className="dialog-icon" />
+        <div>
+          <p className="dialog-kicker">
+            {words.name}
+            {personId === 'tea' ? ` · ${t.dinars}: ${purse.have}` : ''}
+          </p>
+          <p>{line}</p>
+          {action ? (
+            <button type="button" className="dialog-button" onClick={() => apiRef.current?.act()}>
+              {t.actions[action]}
+              {isTouch ? '' : ' (E)'}
+            </button>
+          ) : null}
+        </div>
+      </>
+    )
   }
 
   return (
@@ -1548,48 +1988,68 @@ export default function Game({ contactLinks }) {
       id="top"
       className={`game${isTouch ? ' has-touch' : ''}${started ? ' is-started' : ''}`}
       ref={wrapRef}
-      aria-label="Career game. The same content is written out below."
+      aria-label={t.gameLabel}
+      lang={lang}
+      dir={t.dir}
     >
       <canvas ref={canvasRef} className="game-canvas" aria-hidden="true" />
 
       <div className="hud-top">
-        <p className={`hud-name${started ? '' : ' is-hidden'}`}>Mohammad Nawfal</p>
+        <p className={`hud-name${started ? '' : ' is-hidden'}`}>{t.name}</p>
         <div className="hud-right">
           <p
             className={`hud-score hud-timer${run.phase === 'running' || run.phase === 'done' ? '' : ' is-hidden'}${run.phase === 'done' ? ' is-done' : ''}`}
-            title="Run time"
+            title={t.runTime}
           >
             <PixelIcon name="clock" size={14} />
             <span ref={timerRef} />
           </p>
           {secrets.length ? (
-            <p className="hud-score hud-secrets" title="Secrets found">
+            <p className="hud-score hud-secrets" title={t.secretsFound}>
               <PixelIcon name="star" size={14} />
               {secrets.length}/{SECRETS.length}
             </p>
           ) : null}
-          <p className="hud-score" title="Projects found">
+          <p className="hud-score" title={t.projectsFound}>
             <PixelIcon name="tower" size={14} />
             {collected.length}/{projects.length}
           </p>
+          {purse.got.length ? (
+            <p className="hud-score hud-coins" title={t.dinars}>
+              <PixelIcon name="coin" size={14} />
+              {purse.have}
+            </p>
+          ) : null}
+          {started ? (
+            <button
+              type="button"
+              className="hud-sound hud-job"
+              onClick={() => apiRef.current?.switchJob()}
+              aria-label={t.jobSwitch(t.jobs[settings.job])}
+              title={t.jobs[settings.job]}
+            >
+              <PixelIcon name={settings.job === 'engineer' ? 'hammer' : 'board'} size={16} />
+            </button>
+          ) : null}
           {started ? (
             <button
               ref={bookButtonRef}
               type="button"
               className="hud-sound hud-book"
               onClick={openBook}
-              aria-label="Open the collection book"
-              title="Collection book"
+              aria-label={t.openBook}
+              title={t.book}
             >
               <PixelIcon name="book" size={16} />
             </button>
           ) : null}
+          <ThemeButton site={site} className="hud-sound hud-theme" />
           <button
             type="button"
             className="hud-sound"
             onClick={toggleSound}
-            aria-label={soundOn ? 'Mute sound effects' : 'Turn sound effects on'}
-            title={soundOn ? 'Sound on' : 'Sound off'}
+            aria-label={soundOn ? t.mute : t.unmute}
+            title={soundOn ? t.soundOn : t.soundOff}
           >
             <PixelIcon name={soundOn ? 'sound' : 'mute'} size={16} />
           </button>
@@ -1598,32 +2058,31 @@ export default function Game({ contactLinks }) {
 
       {!started ? (
         <div className="title-card">
-          <p className="title-ar" lang="ar" dir="rtl">
-            محمد نوفل
-          </p>
-          <h1>Mohammad Nawfal</h1>
-          <p className="title-sub">Product manager and software engineer from Mosul, Iraq.</p>
+          {lang === 'en' ? (
+            <p className="title-ar" lang="ar" dir="rtl">
+              محمد نوفل
+            </p>
+          ) : null}
+          <h1>{t.name}</h1>
+          <p className="title-sub">{t.subtitle}</p>
           <p className="title-how">
-            Walk through my career from 2017 to now. Step up to a building to read about the job, and find the{' '}
-            {projects.length} projects floating along the way. A few other things are hidden too.
+            {t.intro(projects.length)}
           </p>
           <div className="title-actions">
             <button type="button" className="pixel-button" onClick={() => apiRef.current?.start()}>
-              ▶ Start
+              <span className="flip">▶</span> {t.start}
             </button>
             <a className="title-skip" href="#read">
-              Just read it ↓
+              {t.justRead}
             </a>
+            <SiteControls site={site} />
           </div>
-          <p className="title-keys">{isTouch ? 'Use the buttons at the bottom to move and jump' : '← → to walk · ↑ or Space to jump'}</p>
+          <p className="title-keys">{isTouch ? t.keysTouch : t.keys}</p>
         </div>
       ) : (
         <div className={`dialog${secret ? ' is-secret' : ''}`} aria-live="polite" key={toastId || activeId || 'hint'}>
           {dialog || (
-            <p className="dialog-hint">
-              {isTouch ? 'Walk right' : 'Walk right with →'} to move through the years. Jump with{' '}
-              {isTouch ? 'the up button' : '↑ or Space'}.
-            </p>
+            <p className="dialog-hint">{isTouch ? t.hintTouch : t.hintKeys}</p>
           )}
         </div>
       )}
@@ -1634,9 +2093,9 @@ export default function Game({ contactLinks }) {
             <button
               key={year}
               type="button"
-              style={{ left: `${(yearX(year) / WORLD_WIDTH) * 100}%` }}
+              style={{ insetInlineStart: `${(yearX(year) / WORLD_WIDTH) * 100}%` }}
               onClick={() => apiRef.current?.warp(yearX(year) - 24)}
-              aria-label={`Jump to ${year}`}
+              aria-label={t.jumpToYear(year)}
             >
               {String(year).slice(2)}
             </button>
@@ -1644,9 +2103,9 @@ export default function Game({ contactLinks }) {
           <button
             type="button"
             className="timeline-end"
-            style={{ left: `${(CONTACT_X / WORLD_WIDTH) * 100}%` }}
+            style={{ insetInlineStart: `${(CONTACT_X / WORLD_WIDTH) * 100}%` }}
             onClick={() => apiRef.current?.warp(CONTACT_X - 20)}
-            aria-label="Jump to contact"
+            aria-label={t.jumpToContact}
           >
             <PixelIcon name="flag" size={12} />
           </button>
@@ -1657,7 +2116,7 @@ export default function Game({ contactLinks }) {
                   <span
                     key={project.id}
                     className="timeline-dot"
-                    style={{ left: `${(project.x / WORLD_WIDTH) * 100}%` }}
+                    style={{ insetInlineStart: `${(project.x / WORLD_WIDTH) * 100}%` }}
                     aria-hidden="true"
                   />
                 ))
@@ -1672,6 +2131,14 @@ export default function Game({ contactLinks }) {
           most={most}
           secrets={secrets}
           outfitId={outfit}
+          t={t}
+          site={site}
+          look={look}
+          settings={settings}
+          purse={purse}
+          hasGhost={hasGhost}
+          onLook={setLook}
+          onChoose={choose}
           best={best}
           run={run}
           shareNote={shareNote}
@@ -1685,23 +2152,34 @@ export default function Game({ contactLinks }) {
             closeBook()
           }}
           onShare={share}
+          onPostcard={(event) => openPostcard(event, best)}
           onClose={closeBook}
         />
       ) : null}
 
+      {postcard ? <Postcard details={postcard} t={t} onClose={closePostcard} /> : null}
+
       {isTouch ? (
-        <div className="touch-pad">
+        <div className="touch-pad" dir="ltr">
           <div>
-            <button type="button" aria-label="Walk left" {...hold('left')}>
+            <button type="button" aria-label={t.walkLeft} {...hold('left')}>
               ◀
             </button>
-            <button type="button" aria-label="Walk right" {...hold('right')}>
+            <button type="button" aria-label={t.walkRight} {...hold('right')}>
               ▶
             </button>
           </div>
-          <button type="button" aria-label="Jump" className="touch-jump" {...hold('jump')}>
-            ▲
-          </button>
+          <div>
+            <button type="button" aria-label={t.jobUse[settings.job]} className="touch-small" {...hold('use')}>
+              <PixelIcon name={settings.job === 'engineer' ? 'hammer' : 'board'} size={22} />
+            </button>
+            <button type="button" aria-label={t.dash} className="touch-small" {...hold('dash')}>
+              »
+            </button>
+            <button type="button" aria-label={t.jump} className="touch-jump" {...hold('jump')}>
+              ▲
+            </button>
+          </div>
         </div>
       ) : null}
     </section>

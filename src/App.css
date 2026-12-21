@@ -49,7 +49,10 @@
   pointer-events: none;
 }
 
+/* Over the sky, not a panel, so it stays light in both themes. */
 .hud-name {
+  color: #fff6e0;
+  text-shadow: 1px 1px 0 rgb(18 15 34 / 0.8);
   transition: opacity 0.3s ease;
 }
 
@@ -62,7 +65,7 @@
   align-items: center;
   gap: 8px;
   padding: 3px 10px;
-  background: rgb(18 17 43 / 0.7);
+  background: rgb(var(--glass) / 0.7);
   color: var(--gold);
 }
 
@@ -75,7 +78,7 @@
   transform: translate(-50%, -50%);
   width: min(540px, calc(100% - 40px));
   padding: 28px 28px 22px;
-  background: rgb(18 17 43 / 0.88);
+  background: rgb(var(--glass) / 0.88);
   text-align: center;
   animation: pop-in 0.5s steps(5) both;
 }
@@ -94,7 +97,7 @@
   font-size: clamp(30px, 6vw, 46px);
   line-height: 1.05;
   letter-spacing: 0.01em;
-  text-shadow: 3px 3px 0 #000;
+  text-shadow: 3px 3px 0 var(--title-shadow);
 }
 
 .title-sub {
@@ -124,8 +127,8 @@
   --frame: #000;
   padding: 8px 22px;
   border: 0;
-  background: var(--gold);
-  color: #1b1626;
+  background: var(--gold-fill);
+  color: var(--on-gold);
   font-family: var(--font-pixel);
   font-size: 18px;
   font-weight: 600;
@@ -134,7 +137,7 @@
 }
 
 .pixel-button:hover {
-  background: #ffe2a3;
+  background: var(--gold-fill-hover);
 }
 
 .pixel-button:active {
@@ -176,14 +179,14 @@
 
 .dialog {
   position: absolute;
-  left: 20px;
+  inset-inline-start: 20px;
   top: 58px;
   width: min(430px, calc(100% - 40px));
   padding: 14px 16px;
   display: flex;
   gap: 14px;
   align-items: flex-start;
-  background: rgb(18 17 43 / 0.9);
+  background: rgb(var(--glass) / 0.9);
   animation: dialog-in 0.25s steps(4) both;
 }
 
@@ -267,14 +270,14 @@
   right: 0;
   bottom: 0;
   padding: 12px 28px 6px;
-  background: rgb(18 17 43 / 0.82);
+  background: rgb(var(--glass) / 0.82);
   border-top: 2px solid #000;
 }
 
 .timeline {
   position: relative;
   height: 24px;
-  border-top: 2px solid rgb(243 234 216 / 0.35);
+  border-top: 2px solid rgb(var(--ink-rgb) / 0.35);
 }
 
 .timeline button {
@@ -284,11 +287,15 @@
   padding: 2px 4px;
   border: 0;
   background: none;
-  color: rgb(243 234 216 / 0.75);
+  color: rgb(var(--ink-rgb) / 0.75);
   font-family: var(--font-pixel);
   font-size: 12px;
   line-height: 1;
   cursor: pointer;
+}
+
+[dir='rtl'] .timeline button {
+  transform: translateX(50%);
 }
 
 .timeline button::before {
@@ -298,7 +305,7 @@
   top: -6px;
   width: 2px;
   height: 4px;
-  background: rgb(243 234 216 / 0.35);
+  background: rgb(var(--ink-rgb) / 0.35);
 }
 
 .timeline button:hover {
@@ -312,10 +319,10 @@
 .timeline-marker {
   position: absolute;
   top: -7px;
-  left: 0;
+  inset-inline-start: 0;
   width: 8px;
   height: 8px;
-  margin-left: -4px;
+  margin-inline-start: -4px;
   background: var(--teal);
   box-shadow: 0 0 0 2px #000;
   pointer-events: none;
@@ -343,7 +350,7 @@
   width: 58px;
   height: 52px;
   border: 0;
-  background: rgb(18 17 43 / 0.75);
+  background: rgb(var(--glass) / 0.75);
   box-shadow:
     0 -3px 0 0 var(--line),
     0 3px 0 0 var(--line),
@@ -358,6 +365,11 @@
 
 .touch-pad button:active {
   background: var(--line);
+}
+
+.touch-pad .touch-small {
+  display: grid;
+  place-items: center;
 }
 
 .touch-pad .touch-jump {
@@ -390,8 +402,8 @@
   top: -4px;
   width: 4px;
   height: 4px;
-  margin-left: -2px;
-  background: var(--gold);
+  margin-inline-start: -2px;
+  background: var(--gold-fill);
   box-shadow: 0 0 0 1px #000;
   opacity: 0.85;
   pointer-events: none;
@@ -424,6 +436,21 @@
   font-variant-numeric: tabular-nums;
 }
 
+.dialog-button {
+  margin-top: 10px;
+  padding: 5px 12px;
+  border: 0;
+  background: var(--gold-fill);
+  color: var(--on-gold);
+  font-family: var(--font-pixel);
+  font-size: 15px;
+  cursor: pointer;
+}
+
+.dialog-button:hover {
+  background: var(--gold-fill-hover);
+}
+
 .book {
   position: absolute;
   inset: 0;
@@ -433,17 +460,17 @@
   grid-template-columns: minmax(0, 1fr);
   place-items: center;
   padding: 16px;
-  background: rgb(10 9 26 / 0.62);
+  background: var(--scrim);
   animation: dialog-in 0.2s steps(3) both;
 }
 
 .book-inner {
   display: flex;
   flex-direction: column;
-  width: min(640px, 100%);
+  width: min(690px, 100%);
   min-width: 0;
   max-height: 100%;
-  background: rgb(18 17 43 / 0.97);
+  background: rgb(var(--glass) / 0.97);
 }
 
 .book-head {
@@ -699,20 +726,206 @@
   margin-top: 0;
 }
 
+/* Postcard: opens in the same panel as the book. */
+
+.postcard-body {
+  padding: 0 16px 14px;
+  overflow-y: auto;
+}
+
+.postcard-img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 3 / 2;
+}
+
+.postcard-wait {
+  display: grid;
+  place-items: center;
+  background: var(--panel-2);
+  font-family: var(--font-pixel);
+}
+
+.postcard .book-actions {
+  margin-top: 12px;
+}
+
+.postcard .book-note {
+  min-height: 1.5em;
+  margin-top: 8px;
+}
+
+a.book-action {
+  text-decoration: none;
+}
+
 .book-action:hover {
   background: var(--line);
 }
 
 .book-action.is-main {
-  background: var(--gold);
-  color: #1b1626;
+  background: var(--gold-fill);
+  color: var(--on-gold);
 }
 
 .book-action.is-main:hover {
-  background: #ffe2a3;
+  background: var(--gold-fill-hover);
+}
+
+/* Choices: character maker, world and postcard styles */
+
+.book-heading {
+  font-family: var(--font-pixel);
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.maker {
+  display: flex;
+  gap: 16px;
+  margin: 10px 0 20px;
+}
+
+.maker-preview {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 128px;
+  padding: 14px 10px;
+  background: var(--panel);
+}
+
+.maker-preview .book-action {
+  width: 100%;
+}
+
+.maker-choices,
+.world,
+.postcard-styles {
+  display: grid;
+  gap: 10px;
+  align-content: start;
+  min-width: 0;
+}
+
+.postcard-styles {
+  margin-top: 12px;
+}
+
+.choice {
+  display: grid;
+  grid-template-columns: 92px minmax(0, 1fr);
+  gap: 10px;
+  align-items: center;
+}
+
+.choice-title {
+  color: var(--muted);
+  font-family: var(--font-pixel);
+  font-size: 14px;
+}
+
+.choice-options {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.choice-pill {
+  padding: 4px 10px;
+  border: 0;
+  background: var(--panel-2);
+  color: var(--ink);
+  font-family: var(--font-pixel);
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.choice-pill:hover:not(:disabled) {
+  background: var(--line);
+}
+
+.choice-pill[aria-pressed='true'] {
+  background: var(--gold-fill);
+  color: var(--on-gold);
+}
+
+.choice-pill:disabled {
+  color: var(--dim);
+  cursor: default;
+}
+
+.choice-swatch {
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 3px solid var(--panel-2);
+  cursor: pointer;
+}
+
+.choice-swatch[aria-pressed='true'] {
+  border-color: var(--gold);
+}
+
+.choice-input {
+  width: 150px;
+  padding: 4px 10px;
+  border: 2px solid var(--line);
+  background: var(--night);
+  color: var(--ink);
+  font: inherit;
+  /* Below 16px, phones zoom in when the field is tapped. */
+  font-size: 16px;
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+[dir='rtl'] .flip {
+  display: inline-block;
+  transform: scaleX(-1);
 }
 
 @media (max-width: 640px) {
+  /* Secrets and dinars are in the book too. */
+  .hud-secrets,
+  .hud-coins,
+  .hud-sound.hud-theme {
+    display: none;
+  }
+
+  .title-card {
+    padding: 20px 20px 16px;
+  }
+
+  .title-actions {
+    margin-top: 14px;
+    gap: 10px 22px;
+  }
+
+  .maker {
+    flex-direction: column;
+  }
+
+  .maker-preview {
+    flex-flow: row wrap;
+    justify-content: center;
+    gap: 8px;
+    width: 100%;
+    padding: 10px;
+  }
+
+  .maker-preview .book-action {
+    width: auto;
+    margin-top: 0;
+  }
+
+  .choice {
+    grid-template-columns: 74px minmax(0, 1fr);
+  }
+
   /* Room for the clock, counts, book and sound buttons. */
   .hud-name {
     display: none;
@@ -752,12 +965,68 @@
   padding: 88px 24px 40px;
 }
 
-.read-intro {
-  max-width: 620px;
+.read-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+}
+
+.read-latin {
+  margin: 0;
+  font-family: var(--font-pixel);
+  font-size: 16px;
+  line-height: 1;
+}
+
+/* Language and theme */
+
+.site-controls {
+  display: inline-flex;
+  align-items: center;
+  gap: 14px;
+  font-family: var(--font-pixel);
+  font-size: 15px;
+}
+
+.site-controls a {
+  color: var(--muted);
+  text-decoration: none;
+}
+
+.site-controls a:hover {
+  color: var(--gold);
+}
+
+.site-controls a[lang='ar'] {
+  font-family: var(--font);
+}
+
+.site-theme {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border: 0;
+  background: var(--panel-2);
+  cursor: pointer;
+}
+
+.site-theme:hover {
+  background: var(--line);
+}
+
+.cs-bar .cs-play {
+  margin-inline-start: auto;
+}
+
+.read-top .read-ar,
+.read-top .read-latin {
+  color: var(--gold);
 }
 
 .read-ar {
-  text-align: left;
   font-family: var(--font-ar);
   font-size: 20px;
   color: var(--gold);
@@ -772,7 +1041,8 @@
   line-height: 1.1;
 }
 
-.read-intro p {
+.read-intro > p {
+  max-width: 620px;
   margin-top: 14px;
   color: var(--muted);
   text-wrap: pretty;
@@ -882,12 +1152,12 @@
 }
 
 .badge.is-live {
-  background: rgb(92 225 198 / 0.16);
+  background: rgb(var(--teal-rgb) / 0.16);
   color: var(--teal);
 }
 
 .badge.is-soon {
-  background: rgb(255 159 67 / 0.18);
+  background: rgb(var(--orange-rgb) / 0.18);
   color: var(--orange);
   animation: blink 1.6s steps(2) infinite;
 }
@@ -912,7 +1182,7 @@
 }
 
 .badge.is-note {
-  background: rgb(201 194 220 / 0.14);
+  background: rgb(var(--ink-rgb) / 0.1);
   color: var(--muted);
 }
 
@@ -999,6 +1269,25 @@
   font-size: 12.5px;
 }
 
+.mini-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  margin-top: 2px;
+  font-family: var(--font-pixel);
+  font-size: 13.5px;
+}
+
+.mini-links a {
+  color: var(--teal);
+  text-decoration: none;
+}
+
+.mini-links a:hover {
+  color: var(--gold);
+  text-decoration: underline;
+}
+
 /* Work log */
 
 .log {
@@ -1010,11 +1299,11 @@
 .log::before {
   content: '';
   position: absolute;
-  left: 5px;
+  inset-inline-start: 5px;
   top: 8px;
   bottom: 8px;
   width: 0;
-  border-left: 2px dashed var(--line);
+  border-inline-start: 2px dashed var(--line);
 }
 
 .log li {
@@ -1022,13 +1311,13 @@
   display: grid;
   grid-template-columns: 120px minmax(0, 1fr);
   gap: 4px 20px;
-  padding-left: 30px;
+  padding-inline-start: 30px;
 }
 
 .log li::before {
   content: '';
   position: absolute;
-  left: 1px;
+  inset-inline-start: 1px;
   top: 7px;
   width: 10px;
   height: 10px;
@@ -1119,8 +1408,12 @@
   gap: 8px;
 }
 
+.certs .chip {
+  background: var(--panel);
+}
+
 .certs > span:first-child {
-  margin-right: 4px;
+  margin-inline-end: 4px;
   font-family: var(--font-pixel);
   color: var(--dim);
 }
@@ -1215,6 +1508,10 @@
   color: var(--dim);
 }
 
+[dir='rtl'] .mini.is-case .mini-top strong::after {
+  content: ' ←';
+}
+
 .mini.is-case:hover .mini-top strong::after {
   color: var(--gold);
 }
@@ -1227,7 +1524,7 @@
   justify-content: space-between;
   gap: 16px;
   padding: 14px 24px;
-  background: rgb(18 17 43 / 0.92);
+  background: rgb(var(--glass) / 0.92);
   border-bottom: 2px dashed var(--line);
   font-family: var(--font-pixel);
   font-size: 15px;
@@ -1347,7 +1644,7 @@
 
 .cs-list li {
   position: relative;
-  padding-left: 22px;
+  padding-inline-start: 22px;
   color: var(--muted);
   text-wrap: pretty;
 }
@@ -1355,7 +1652,7 @@
 .cs-list li::before {
   content: '';
   position: absolute;
-  left: 2px;
+  inset-inline-start: 2px;
   top: 0.62em;
   width: 8px;
   height: 8px;
@@ -1406,7 +1703,7 @@
   }
 
   .dialog {
-    left: 12px;
+    inset-inline-start: 12px;
     top: 48px;
     width: calc(100% - 24px);
     padding: 12px;
@@ -1553,7 +1850,7 @@
     right: 0;
     bottom: 0;
     height: var(--deck);
-    background: #120f22;
+    background: var(--deck-color);
     border-top: 3px solid #000;
   }
 
@@ -1561,7 +1858,8 @@
     height: calc(100% - var(--deck));
   }
 
-  .game.has-touch .hud-bottom {
+  .game.has-touch .hud-bottom,
+  [data-theme='light'] .game.has-touch .hud-bottom {
     background: transparent;
     border-top: 1px solid var(--line);
   }
@@ -1583,8 +1881,18 @@
     font-size: 22px;
   }
 
+  /* Five buttons have to fit across a 320px phone. */
+  .game.has-touch .touch-pad > div:last-child {
+    gap: 10px;
+  }
+
+  .game.has-touch .touch-pad .touch-small {
+    width: 46px;
+    height: 48px;
+  }
+
   .game.has-touch .touch-pad .touch-jump {
-    width: 76px;
+    width: 70px;
     height: 60px;
   }
 
@@ -1634,7 +1942,7 @@
   height: 26px;
   padding: 0;
   border: 0;
-  background: rgb(18 17 43 / 0.7);
+  background: rgb(var(--glass) / 0.7);
   cursor: pointer;
 }
 
@@ -1653,4 +1961,57 @@
 
 .dialog.is-secret .dialog-kicker {
   color: var(--teal);
+}
+
+/* Small Arabic text is easier to read in the page's own font than in the pixel one. */
+[lang='ar']
+  :is(
+    .title-keys, .title-skip, .dialog-kicker, .dialog-hint, .book-kicker, .choice-title,
+    .badge, .card-more, .mini-top strong, .mini-year, .mini-links, .log-period, .achievement-top span,
+    .certs > span:first-child, .foot, .cs-bar, .cs-kicker, .cs-facts dt
+  ) {
+  font-family: var(--font);
+}
+
+/* Arabic letters reach higher and lower than the pixel font's, so headings need more room. */
+[lang='ar'] :is(.read-intro h2, .cs-hero h1, .card-top strong, .cs-decisions h3) {
+  line-height: 1.35;
+}
+
+/* The narrowest phones: all five buttons still have to fit. */
+@media (orientation: portrait) and (max-width: 350px) {
+  .game.has-touch .touch-pad {
+    left: 14px;
+    right: 14px;
+  }
+
+  .game.has-touch .touch-pad > div,
+  .game.has-touch .touch-pad > div:last-child {
+    gap: 9px;
+  }
+
+  .game.has-touch .touch-pad button {
+    width: 52px;
+  }
+
+  .game.has-touch .touch-pad .touch-small {
+    width: 42px;
+  }
+
+  .game.has-touch .touch-pad .touch-jump {
+    width: 58px;
+  }
+}
+
+/* Dark text over a moving sky needs a more solid panel than light text does. */
+[data-theme='light'] :is(.hud-score, .hud-sound, .hud-bottom) {
+  background: rgb(var(--glass) / 0.9);
+}
+
+[data-theme='light'] :is(.title-card, .dialog) {
+  background: rgb(var(--glass) / 0.95);
+}
+
+[data-theme='light'] .hud-sound:hover {
+  background: var(--panel-2);
 }

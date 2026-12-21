@@ -1,23 +1,23 @@
-import { useEffect } from 'react'
 import { Analytics } from '@vercel/analytics/react'
 import { SpeedInsights } from '@vercel/speed-insights/react'
 import { caseStudies, featuredOrder } from './caseStudies.js'
+import ContactSection from './ContactSection.jsx'
 import { projects } from './data.js'
+import { STRINGS, localCase, localStatus, localize } from './i18n.js'
 import PixelIcon from './PixelIcon.jsx'
 import SectionTitle from './SectionTitle.jsx'
-import { badgeClass, casePath, caseTitle, contactLinks } from './site.js'
+import SiteControls from './SiteControls.jsx'
+import { badgeClass, casePath, homePath } from './site.js'
 import './App.css'
 
 const Paragraphs = ({ text }) => (Array.isArray(text) ? text : [text]).map((p) => <p key={p}>{p}</p>)
 
-export default function CaseStudy({ id }) {
-  const project = projects.find((p) => p.id === id)
-  const study = caseStudies[id]
-
-  // The built HTML already has the right title; this keeps it right in dev too.
-  useEffect(() => {
-    document.title = caseTitle(project)
-  }, [project])
+export default function CaseStudy({ id, site }) {
+  const { lang } = site
+  const { page } = STRINGS[lang]
+  const project = localize(projects.find((p) => p.id === id), 'projects', lang)
+  const study = localCase(id, lang)
+  const allProjects = `${homePath(lang)}#projects`
 
   const others = featuredOrder.filter((other) => other !== id && caseStudies[other])
   const index = featuredOrder.indexOf(id)
@@ -25,11 +25,12 @@ export default function CaseStudy({ id }) {
 
   return (
     <>
-      <nav className="cs-bar" aria-label="Site">
-        <a href="/#projects">← All projects</a>
-        <a href="/">
-          <PixelIcon name="flag" size={14} /> Play the game
+      <nav className="cs-bar" aria-label={page.site}>
+        <a href={allProjects}>{page.allProjects}</a>
+        <a href={homePath(lang)} className="cs-play">
+          <PixelIcon name="flag" size={14} /> {page.play}
         </a>
+        <SiteControls site={site} />
       </nav>
 
       <main className="read cs" id="read">
@@ -38,9 +39,9 @@ export default function CaseStudy({ id }) {
             <PixelIcon name={project.icon} size={56} />
           </span>
           <p className="cs-kicker">
-            Case study · {study.period}
+            {page.caseStudy} · {study.period}
             {project.status ? (
-              <span className={`badge ${badgeClass(project.status)}`}>{project.status}</span>
+              <span className={`badge ${badgeClass(project.status)}`}>{localStatus(project.status, lang)}</span>
             ) : null}
           </p>
           <h1>{project.name}</h1>
@@ -48,38 +49,38 @@ export default function CaseStudy({ id }) {
 
           <dl className="cs-facts">
             <div>
-              <dt>My role</dt>
+              <dt>{page.role}</dt>
               <dd>{study.role}</dd>
             </div>
             {study.team ? (
               <div>
-                <dt>Team</dt>
+                <dt>{page.team}</dt>
                 <dd>{study.team}</dd>
               </div>
             ) : null}
             <div>
-              <dt>Stack</dt>
+              <dt>{page.stack}</dt>
               <dd>{(study.stack || project.stack).join(' · ')}</dd>
             </div>
           </dl>
 
           {project.href ? (
             <a className="pixel-button cs-visit" href={project.href} target="_blank" rel="noreferrer">
-              Visit {project.href.replace(/^https?:\/\//, '').replace(/\/$/, '')} ↗
+              {page.visit} <bdi dir="ltr">{project.href.replace(/^https?:\/\//, '').replace(/\/$/, '')}</bdi> ↗
             </a>
           ) : null}
         </header>
 
         <section className="read-section cs-section" aria-labelledby="cs-problem">
           <SectionTitle icon="flag" id="cs-problem">
-            The problem
+            {page.problem}
           </SectionTitle>
           <Paragraphs text={study.problem} />
         </section>
 
         <section className="read-section cs-section" aria-labelledby="cs-built">
           <SectionTitle icon="code" id="cs-built">
-            What we built
+            {page.built}
           </SectionTitle>
           {study.builtIntro ? <p>{study.builtIntro}</p> : null}
           <ul className="cs-list">
@@ -91,7 +92,7 @@ export default function CaseStudy({ id }) {
 
         <section className="read-section cs-section" aria-labelledby="cs-decisions">
           <SectionTitle icon="star" id="cs-decisions">
-            Decisions that mattered
+            {page.decisions}
           </SectionTitle>
           <ol className="cs-decisions">
             {study.decisions.map((decision, i) => (
@@ -108,7 +109,7 @@ export default function CaseStudy({ id }) {
 
         <section className="read-section cs-section" aria-labelledby="cs-result">
           <SectionTitle icon="trophy" id="cs-result">
-            Where it is now
+            {page.result}
           </SectionTitle>
           <Paragraphs text={study.result} />
         </section>
@@ -116,21 +117,21 @@ export default function CaseStudy({ id }) {
         {next ? (
           <section className="read-section" aria-labelledby="cs-next">
             <h2 className="more-title" id="cs-next">
-              More case studies
+              {page.moreCases}
             </h2>
             <ul className="minis">
               {[next, ...others.filter((other) => other !== next)].map((other) => {
-                const p = projects.find((item) => item.id === other)
+                const p = localize(projects.find((item) => item.id === other), 'projects', lang)
                 return (
                   <li key={other}>
-                    <a className="mini is-case" href={casePath(other)}>
+                    <a className="mini is-case" href={casePath(other, lang)}>
                       <PixelIcon name={p.icon} size={24} className="mini-icon" />
                       <span className="mini-body">
                         <span className="mini-top">
                           <strong>{p.name}</strong>
                           <span className="mini-year">{p.year}</span>
                         </span>
-                        <span className="mini-text">{caseStudies[other].headline}</span>
+                        <span className="mini-text">{localCase(other, lang).headline}</span>
                       </span>
                     </a>
                   </li>
@@ -140,32 +141,11 @@ export default function CaseStudy({ id }) {
           </section>
         ) : null}
 
-        <section aria-labelledby="contact-title" className="read-section">
-          <SectionTitle icon="mail" id="contact-title">
-            Say hi
-          </SectionTitle>
-          <ul className="contact-grid">
-            {contactLinks.map((link) => (
-              <li key={link.label}>
-                <a
-                  className="contact-button"
-                  href={link.href}
-                  {...(link.href.startsWith('http') ? { target: '_blank', rel: 'noreferrer' } : {})}
-                >
-                  <PixelIcon name={link.icon} size={24} />
-                  <span>
-                    <strong>{link.label}</strong>
-                    <small>{link.detail}</small>
-                  </span>
-                </a>
-              </li>
-            ))}
-          </ul>
-        </section>
+        <ContactSection lang={lang} />
 
         <footer className="foot">
-          <span>Mohammad Nawfal · Mosul</span>
-          <a href="/#projects">All projects ↑</a>
+          <span>{page.signature}</span>
+          <a href={allProjects}>{page.upToProjects}</a>
         </footer>
       </main>
       <Analytics />

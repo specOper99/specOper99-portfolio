@@ -102,6 +102,37 @@ export const CAT = {
       '.KK.KK.KK...',
     ],
   },
+  // Walking, for when the cat follows you
+  walkA: {
+    colors: catColors,
+    grid: [
+      '............',
+      '.K...K....K.',
+      '.KK.KK....K.',
+      '.KKKKK....K.',
+      '.KEKEK...K..',
+      '.KWPWKKKKK..',
+      '..KKKSKSKK..',
+      '..KKKKKKKK..',
+      '..K.K..K.K..',
+      '..K.K..K.K..',
+    ],
+  },
+  walkB: {
+    colors: catColors,
+    grid: [
+      '............',
+      '.K...K......',
+      '.KK.KK....KK',
+      '.KKKKK...K..',
+      '.KEKEK...K..',
+      '.KWPWKKKKK..',
+      '..KKKSKSKK..',
+      '..KKKKKKKK..',
+      '..KK....KK..',
+      '.K..K..K..K.',
+    ],
+  },
   up: {
     colors: catColors,
     grid: [
@@ -511,7 +542,62 @@ export const ICONS = {
       '............',
     ],
   },
+  // ---- Jobs, coins and errands ----
+  hammer: {
+    colors: { G: '#c9c2dc', D: '#8a84a0', W: '#c9935a', B: '#8a5a32' },
+    grid: ['............', '..GGGGGG....', '.GGGGGGGG...', '.DDDDDDGG...', '....WW..D...', '....WW......', '....WW......', '....WW......', '....WB......', '....WB......', '....WB......', '............'],
+  },
+  board: {
+    colors: { B: '#c9935a', W: '#f3ead8', G: '#5ce1c6', K: '#4a4670', C: '#c9c2dc' },
+    grid: ['....CCCC....', '..BBCCCCBB..', '..BWWWWWWB..', '..BGWKKKWB..', '..BWWWWWWB..', '..BGWKKKWB..', '..BWWWWWWB..', '..BGWKKWWB..', '..BWWWWWWB..', '..BBBBBBBB..', '............', '............'],
+  },
+  coin: {
+    colors: { Y: '#ffd27a', O: '#e09a3c', W: '#fff3c4' },
+    grid: ['............', '...OOOOOO...', '..OYYYYYYO..', '.OYWWYYYYYO.', '.OYWYYOYYYO.', '.OYYYOOOYYO.', '.OYYYYOYYYO.', '.OYYYYOYYYO.', '.OYYYYYYYYO.', '..OYYYYYYO..', '...OOOOOO...', '............'],
+  },
+  tea: {
+    colors: { G: '#bfe8ff', T: '#b5462a', t: '#8a2f1c', S: '#f3ead8', V: '#8a84a0' },
+    grid: ['....V..V....', '.....V..V...', '....V..V....', '...GGGGGG...', '...GTTTTG...', '....GTTG....', '....GTTG....', '...GTTTTG...', '...GttttG...', '....GGGG....', '..SSSSSSSS..', '...SSSSSS...'],
+  },
+  notes: {
+    colors: { W: '#f3ead8', K: '#5a6fd6', R: '#e0505a', D: '#cfc3ad' },
+    grid: ['............', '..RWWWWWWW..', '..RWKKKKWW..', '..RWWWWWWW..', '..RWKKKKKW..', '..RWWWWWWW..', '..RWKKKWWW..', '..RWWWWWWW..', '..RWKKKKWW..', '..RWWWWWWW..', '..DDDDDDDD..', '............'],
+  },
+  parcel: {
+    colors: { W: '#f3ead8', R: '#e0505a', D: '#cfc3ad' },
+    grid: ['............', '............', '..WWWWWWWW..', '.WWWWWWWWWW.', '.WWWWRRWWWW.', '.WWWWRRWWWW.', '.WWRRRRRRWW.', '.WWRRRRRRWW.', '.WWWWRRWWWW.', '.WWWWRRWWWW.', '.DDDDDDDDDD.', '............'],
+  },
+  sun: {
+    colors: { Y: '#ffd27a', O: '#ff9f43' },
+    grid: ['.....OO.....', '.O...OO...O.', '..O......O..', '....YYYY....', '...YYYYYY...', 'OO.YYYYYY.OO', 'OO.YYYYYY.OO', '...YYYYYY...', '....YYYY....', '..O......O..', '.O...OO...O.', '.....OO.....'],
+  },
+  moon: {
+    colors: { M: '#f3ead8', S: '#cfc3ad' },
+    grid: ['............', '....MMM.....', '..MMMM......', '..MMM.......', '.MMMM.......', '.MMMM.......', '.MMMM.......', '.MMMMM....M.', '..MMMMMMMMM.', '..SMMMMMMS..', '....SSSS....', '............'],
+  },
+  world: {
+    colors: { B: '#4f8fe0', G: '#7bc75a', W: '#cdefff' },
+    grid: ['............', '....BBBB....', '..BBGGBBBB..', '..BGGGGBGB..', '.BBGGGBBGGB.', '.BBBGGBBGGB.', '.BWBBGBBBGB.', '.BWBBBGGBBB.', '..BWBGGGBB..', '..BBBBGBBB..', '....BBBB....', '............'],
+  },
+
   // ---- Icons for the wider project list ----
+  lamp: {
+    colors: { G: '#c9935a', L: '#ffd27a', O: '#ff9f43', Y: '#fff3c4', K: '#4a2f1d', D: '#8a5a32' },
+    grid: [
+      '............',
+      '.........O..',
+      '........OYO.',
+      '........OYO.',
+      '.........K..',
+      '....GGG..K..',
+      '..GGGGGGGGG.',
+      '.G.GLLGGGG..',
+      '.G.GGGGGGD..',
+      '..GGGGGGDD..',
+      '....DDDD....',
+      '...GGGGGG...',
+    ],
+  },
   pharmacy: {
     colors: { G: '#2fae6a', W: '#e8fff2' },
     grid: [

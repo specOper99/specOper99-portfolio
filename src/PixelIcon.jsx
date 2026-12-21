@@ -14,7 +14,7 @@ export default function PixelIcon({ name, source, cacheKey, size = 24, className
 
   return (
     <svg
-      className={className}
+      className={className ? `pixel-icon ${className}` : 'pixel-icon'}
       width={size}
       height={(size * height) / width}
       viewBox={`0 0 ${width} ${height}`}

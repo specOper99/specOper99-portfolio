@@ -1,6 +1,7 @@
 // Outfits for the player, unlocked by finding projects and secrets.
 // Each outfit recolours the shirt and/or adds a hat. Hats are drawn on a sprite with
 // HAT_ROWS of empty space added on top, so they can rise above the hair.
+import { DEFAULT_LOOK, applyLook, lookKey } from './look.js'
 import { SPRITES } from './pixel.js'
 
 export const HAT_ROWS = 4
@@ -103,20 +104,15 @@ export const isUnlocked = (outfit, collectedCount, totalProjects, secretIds) => 
   return collectedCount >= need
 }
 
-export const unlockText = (outfit, totalProjects) => {
-  const rule = outfit.unlock
-  if (!rule) return 'Yours from the start'
-  if (rule.secret) return 'Find a secret'
-  return `Find ${rule.projects === 'all' ? `all ${totalProjects}` : rule.projects} projects`
-}
-
-// The player's frame (e.g. 'walk' or 'jump-party') wearing an outfit: { grid, colors }, 10×18.
+// A frame (e.g. 'walk' or 'jump-party') of someone with this look, wearing an outfit: { grid, colors }, 10×18.
+// Outfits that come with their own shirt keep it.
 const spriteCache = new Map()
-export const outfitSprite = (outfitId, frameKey) => {
-  const cacheKey = `${outfitId}:${frameKey}`
+export const spriteKey = (outfitId, frameKey, look = DEFAULT_LOOK) => `${outfitId}:${frameKey}:${lookKey(look)}`
+export const outfitSprite = (outfitId, frameKey, look = DEFAULT_LOOK) => {
+  const cacheKey = spriteKey(outfitId, frameKey, look)
   if (spriteCache.has(cacheKey)) return spriteCache.get(cacheKey)
   const outfit = findOutfit(outfitId)
-  const base = SPRITES[frameKey]
+  const base = applyLook(SPRITES[frameKey], look)
   const width = base.grid[0].length
   const grid = [...Array.from({ length: HAT_ROWS }, () => '.'.repeat(width)), ...base.grid].map((row, y) => {
     const hatRow = outfit.hat?.[y]

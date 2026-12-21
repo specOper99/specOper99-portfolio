@@ -60,6 +60,15 @@ export function createSound() {
 
   const effects = {
     jump: () => tone(300, 0.14, { slide: 2.2, volume: 0.6 }),
+    jump2: () => tone(420, 0.12, { slide: 2.1, volume: 0.5 }),
+    dash: () => noise(0.14, { volume: 0.45, cutoff: 3200 }),
+    coin: () => arpeggio([NOTE.E6, NOTE.C6 * 1.5], 0.05, 0.07),
+    build: () => {
+      noise(0.05, { volume: 0.6, cutoff: 1800 })
+      noise(0.05, { at: 0.09, volume: 0.6, cutoff: 1800 })
+    },
+    tea: () => arpeggio([NOTE.G4, NOTE.C5, NOTE.G5], 0.08, 0.12, 'triangle'),
+    ping: () => arpeggio([NOTE.A5, NOTE.E6], 0.07, 0.12, 'triangle'),
     land: () => noise(0.07, { volume: 0.5, cutoff: 600 }),
     collect: () => arpeggio([NOTE.C5, NOTE.E5, NOTE.G5, NOTE.C6], 0.06, 0.1),
     door: () => {

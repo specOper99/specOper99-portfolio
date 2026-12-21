@@ -81,7 +81,7 @@ export const caseStudies = {
         text: 'In October 2026 I returned to FALAQ on the product side: working out what pharmacies and drugstores actually need, writing it down, and deciding with the team what to build next.',
       },
     ],
-    result: ['The marketplace is live at falaq.app. The POS is in maintenance mode.'],
+    result: ['The marketplace is live at falaq.app. The POS is live too, though not public.'],
   },
 
   app964: {

@@ -10,10 +10,49 @@
   --gold: #ffd27a;
   --teal: #5ce1c6;
   --orange: #ff9f43;
+  /* Gold behind dark text (buttons) stays bright in both themes; --gold is for text and frames. */
+  --gold-fill: #ffd27a;
+  --gold-fill-hover: #ffe2a3;
+  --on-gold: #1b1626;
+  /* As "r g b", for see-through panels over the game. */
+  --glass: 18 17 43;
+  --ink-rgb: 243 234 216;
+  --teal-rgb: 92 225 198;
+  --orange-rgb: 255 159 67;
+  --scrim: rgb(10 9 26 / 0.62);
+  --deck-color: #120f22;
+  --title-shadow: #000;
 
   --font: 'Rubik', ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-  --font-pixel: 'Pixelify Sans', ui-monospace, monospace;
+  --font-pixel: 'Pixelify Sans', 'Handjet', ui-monospace, monospace;
   --font-ar: 'Amiri', 'Geeza Pro', 'Noto Naskh Arabic', serif;
+}
+
+/* Light: the postcard's paper and ink. */
+:root[data-theme='light'] {
+  color-scheme: light;
+  --night: #f6ecd8;
+  --panel: #fffaf0;
+  --panel-2: #f0e0c2;
+  --line: #cdb48c;
+  --ink: #2a1d38;
+  --muted: #574963;
+  --dim: #6f5f78;
+  --gold: #8a5200;
+  --teal: #0a6052;
+  --orange: #a34300;
+  --glass: 255 250 240;
+  --ink-rgb: 42 29 56;
+  --teal-rgb: 10 96 82;
+  --orange-rgb: 163 67 0;
+  --scrim: rgb(42 29 56 / 0.45);
+  --deck-color: #ecd9b6;
+  --title-shadow: #ffd27a;
+}
+
+/* Icons are drawn for a dark page; a thin ink outline keeps their pale parts visible on paper. */
+:root[data-theme='light'] .pixel-icon {
+  filter: drop-shadow(1px 0 0 #2a1d38) drop-shadow(-1px 0 0 #2a1d38) drop-shadow(0 1px 0 #2a1d38) drop-shadow(0 -1px 0 #2a1d38);
 }
 
 *,
@@ -65,8 +104,8 @@ button {
 }
 
 ::selection {
-  background: var(--gold);
-  color: var(--night);
+  background: var(--gold-fill);
+  color: var(--on-gold);
 }
 
 :focus-visible {

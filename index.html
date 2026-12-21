@@ -8,10 +8,14 @@
     <meta name="author" content="Mohammad Nawfal" />
     <meta name="robots" content="index, follow, max-image-preview:large" />
     <link rel="canonical" href="https://specoper99.vercel.app/" />
+    <link rel="alternate" hreflang="en" href="https://specoper99.vercel.app/" />
+    <link rel="alternate" hreflang="ar" href="https://specoper99.vercel.app/ar" />
+    <link rel="alternate" hreflang="x-default" href="https://specoper99.vercel.app/" />
 
     <meta property="og:type" content="profile" />
     <meta property="og:site_name" content="Mohammad Nawfal" />
     <meta property="og:locale" content="en_US" />
+    <meta property="og:locale:alternate" content="ar_IQ" />
     <meta property="og:url" content="https://specoper99.vercel.app/" />
     <meta property="og:title" content="Mohammad Nawfal · Product Manager & Software Engineer" />
     <meta property="og:description" content="Product manager and software engineer from Mosul, Iraq. Walk through my career as a little pixel-art game, or just read it." />
@@ -36,7 +40,22 @@
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <link rel="manifest" href="/site.webmanifest" />
     <meta name="theme-color" content="#12112b" />
-    <meta name="color-scheme" content="dark" />
+    <meta name="color-scheme" content="dark light" />
+    <script>
+      // Set the theme before the first paint, so a light page never flashes dark. src/Root.jsx takes over from here.
+      ;(function () {
+        var theme = null
+        try {
+          theme = JSON.parse(localStorage.getItem('portfolio-theme'))
+        } catch {
+          /* storage can be blocked */
+        }
+        if (theme !== 'light' && theme !== 'dark') {
+          theme = matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark'
+        }
+        document.documentElement.dataset.theme = theme
+      })()
+    </script>
 
     <script type="application/ld+json">
 {
@@ -97,7 +116,7 @@
       rel="stylesheet"
       href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400..700&family=Rubik:wght@400..600&display=swap"
     />
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Amiri&text=%D9%85%D8%AD%D9%85%D8%AF%20%D9%86%D9%88%D9%81%D9%84&display=swap" />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Amiri&text=%D9%85%D8%AD%D9%85%D8%AF%20%D9%86%D9%88%D9%81%D9%84%20%D8%A7%D9%84%D9%85%D9%88%D8%B5%D9%84%20%D8%AA%D8%AD%D9%8A%D8%A7%D8%AA%20%D9%85%D9%86&display=swap" />
   </head>
   <body>
     <div id="root"></div>
