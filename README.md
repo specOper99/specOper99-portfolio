@@ -1,6 +1,6 @@
 ## Personal Landing Page | Mohammad Nawfal
 
-A playable portfolio. The top of the page is a small side-scroller: walk through Mosul from 2017 to 2026, step up to each building to read about that job, and collect the five projects floating along the way. The sky goes from night to sunrise as the years pass, with the leaning al-Hadba minaret in the background. Everything in the game is also written out below it as plain, readable cards.
+A playable portfolio. The top of the page is a small side-scroller: walk through Mosul from 2017 to 2026, step up to each building to read about that job, and collect the projects floating along the way. The sky goes from night to sunrise as the years pass, with the leaning al-Hadba minaret in the background. Everything in the game is also written out below it as plain, readable cards.
 
 ### Highlights
 - Canvas game with hand-drawn pixel art (`src/pixel.js`), drawn in code with no image files

@@ -14,8 +14,22 @@ const contactLinks = [
   { label: 'LinkedIn', href: 'https://www.linkedin.com/in/specOper99', icon: 'linkedin', detail: 'in/specOper99' },
 ]
 
-const projectOrder = ['super964', 'app964', 'ris', 'stocktaking', 'alemtilak']
-const orderedProjects = projectOrder.map((id) => projects.find((p) => p.id === id))
+const featuredOrder = ['super964', 'falaq', 'app964', 'ris', 'softyerp', 'sunfin']
+const featuredProjects = featuredOrder.map((id) => projects.find((p) => p.id === id))
+// Everything else, newest first; same year keeps the order in data.js.
+const moreProjects = projects
+  .filter((p) => !featuredOrder.includes(p.id))
+  .map((p, i) => ({ p, i }))
+  .sort((a, b) => b.p.year - a.p.year || a.i - b.i)
+  .map(({ p }) => p)
+
+const badgeClass = (status) => {
+  if (status === 'Live') return 'is-live'
+  if (status === 'Launching soon') return 'is-soon'
+  return 'is-note'
+}
+
+const linkProps = (href) => (href ? { href, target: '_blank', rel: 'noreferrer' } : {})
 
 const formatTime = () => {
   try {
@@ -68,23 +82,20 @@ function App() {
             Projects
           </SectionTitle>
           <ul className="cards">
-            {orderedProjects.map((project) => {
+            {featuredProjects.map((project) => {
               const Tag = project.href ? 'a' : 'div'
               return (
                 <li key={project.id}>
-                  <Tag
-                    className={`card${project.href ? ' is-link' : ''}`}
-                    {...(project.href ? { href: project.href, target: '_blank', rel: 'noreferrer' } : {})}
-                  >
+                  <Tag className={`card${project.href ? ' is-link' : ''}`} {...linkProps(project.href)}>
                     <span className="card-icon">
                       <PixelIcon name={project.icon} size={32} />
                     </span>
                     <span className="card-body">
                       <span className="card-top">
                         <strong>{project.name}</strong>
-                        <span className={`badge ${project.status === 'Live' ? 'is-live' : 'is-soon'}`}>
-                          {project.status}
-                        </span>
+                        {project.status ? (
+                          <span className={`badge ${badgeClass(project.status)}`}>{project.status}</span>
+                        ) : null}
                       </span>
                       <span className="card-text">{project.about}</span>
                       <span className="chips">
@@ -95,6 +106,31 @@ function App() {
                           </span>
                         ))}
                       </span>
+                    </span>
+                  </Tag>
+                </li>
+              )
+            })}
+          </ul>
+
+          <h3 className="more-title">More projects</h3>
+          <ul className="minis">
+            {moreProjects.map((project) => {
+              const Tag = project.href ? 'a' : 'div'
+              return (
+                <li key={project.id}>
+                  <Tag className={`mini${project.href ? ' is-link' : ''}`} {...linkProps(project.href)}>
+                    <PixelIcon name={project.icon} size={24} className="mini-icon" />
+                    <span className="mini-body">
+                      <span className="mini-top">
+                        <strong>{project.name}</strong>
+                        <span className="mini-year">{project.year}</span>
+                        {project.status ? (
+                          <span className={`badge ${badgeClass(project.status)}`}>{project.status}</span>
+                        ) : null}
+                      </span>
+                      <span className="mini-text">{project.about}</span>
+                      <span className="mini-stack">{project.stack.join(' · ')}</span>
                     </span>
                   </Tag>
                 </li>

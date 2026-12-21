@@ -32,9 +32,10 @@ const stops = [
 
 const platforms = projects.flatMap((project) => project.perch)
 
+// Items sit 16px above their top ledge, or float one jump up from the street (project.y).
 const items = projects.map((project) => {
   const top = project.perch[project.perch.length - 1]
-  return { id: project.id, icon: project.icon, x: project.x, y: top.y - 16 }
+  return { id: project.id, icon: project.icon, x: project.x, y: top ? top.y - 16 : project.y }
 })
 
 // ---------- Secrets ----------
@@ -737,7 +738,7 @@ export default function Game({ contactLinks }) {
           setCollected(list)
           burst(item.x, item.y, ['#ffd27a', '#5ce1c6', '#ff9f43', '#f3ead8'], 20, 2)
           if (list.length === projects.length) {
-            popup(item.x, item.y - 12, 'All 5!')
+            popup(item.x, item.y - 12, `All ${projects.length}!`)
             sound.play('fanfare')
             if (!reduceMotion) confetti(70)
           } else {
@@ -1319,7 +1320,8 @@ export default function Game({ contactLinks }) {
         <PixelIcon name={toast.icon} size={36} className="dialog-icon" />
         <div>
           <p className="dialog-kicker">
-            Found {collected.length} of {projects.length} · {toast.status}
+            Found {collected.length} of {projects.length}
+            {toast.status ? ` · ${toast.status}` : ''}
           </p>
           <h3>{toast.name}</h3>
           <p>{toast.about}</p>
@@ -1342,7 +1344,7 @@ export default function Game({ contactLinks }) {
       <>
         <PixelIcon name="mail" size={36} className="dialog-icon" />
         <div>
-          <p className="dialog-kicker">{allFound ? 'You found all 5 projects' : 'End of the road, for now'}</p>
+          <p className="dialog-kicker">{allFound ? `You found all ${projects.length} projects` : 'End of the road, for now'}</p>
           <h3>Say hi</h3>
           <div className="dialog-links">
             {contactLinks.map((link) => (
@@ -1427,8 +1429,8 @@ export default function Game({ contactLinks }) {
           <h1>Mohammad Nawfal</h1>
           <p className="title-sub">Product manager and software engineer from Mosul, Iraq.</p>
           <p className="title-how">
-            Walk through my career from 2017 to now. Step up to a building to read about the job, and find the 5
-            projects floating along the way. A few other things are hidden too.
+            Walk through my career from 2017 to now. Step up to a building to read about the job, and find the{' '}
+            {projects.length} projects floating along the way. A few other things are hidden too.
           </p>
           <div className="title-actions">
             <button type="button" className="pixel-button" onClick={() => apiRef.current?.start()}>

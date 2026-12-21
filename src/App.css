@@ -533,6 +533,94 @@
   font-family: var(--font-pixel);
 }
 
+.badge.is-note {
+  background: rgb(201 194 220 / 0.14);
+  color: var(--muted);
+}
+
+/* More projects: a compact list under the featured cards */
+
+.more-title {
+  margin: 40px 0 14px;
+  font-family: var(--font-pixel);
+  font-size: 17px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.minis {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px 22px;
+}
+
+.mini {
+  height: 100%;
+  display: flex;
+  gap: 12px;
+  padding: 12px 10px;
+  border-bottom: 1px dashed var(--line);
+  text-decoration: none;
+  transition: background-color 0.15s ease;
+}
+
+.mini.is-link:hover {
+  background: var(--panel);
+}
+
+.mini-icon {
+  flex: none;
+  margin-top: 2px;
+}
+
+.mini-body {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.mini-top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.mini-top strong {
+  font-family: var(--font-pixel);
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+.mini.is-link .mini-top strong::after {
+  content: ' ↗';
+  font-size: 12px;
+  color: var(--dim);
+}
+
+.mini.is-link:hover .mini-top strong::after {
+  color: var(--gold);
+}
+
+.mini-year {
+  font-family: var(--font-pixel);
+  font-size: 12px;
+  color: var(--gold);
+}
+
+.mini-text {
+  color: var(--muted);
+  font-size: 14px;
+  text-wrap: pretty;
+}
+
+.mini-stack {
+  color: var(--dim);
+  font-size: 12.5px;
+}
+
 /* Work log */
 
 .log {
@@ -757,6 +845,7 @@
   }
 
   .cards,
+  .minis,
   .badges,
   .contact-grid {
     grid-template-columns: 1fr;
