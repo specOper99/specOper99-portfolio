@@ -3,7 +3,7 @@ import App from './App.jsx'
 import CaseStudy from './CaseStudy.jsx'
 import { caseStudies } from './caseStudies.js'
 import { projects } from './data.js'
-import { LANGS, STRINGS, loadArabicFont, localize } from './i18n.js'
+import { LANGS, STRINGS, localize } from './i18n.js'
 import { loadJson, saveJson } from './settings.js'
 import { pagePath, parsePath } from './site.js'
 
@@ -47,7 +47,6 @@ export default function Root({ path }) {
     const root = document.documentElement
     root.lang = lang
     root.dir = STRINGS[lang].dir
-    if (lang === 'ar') loadArabicFont()
     const { page } = STRINGS[lang]
     document.title = id ? page.caseTitle(localize(projects.find((p) => p.id === id), 'projects', lang).name) : page.title
     // Covers the home page opening in the saved language.

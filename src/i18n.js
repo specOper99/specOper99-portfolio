@@ -487,14 +487,3 @@ export const localize = (item, group, lang) => (lang === 'ar' && item ? { ...ite
 export const localCase = (id, lang) => (lang === 'ar' ? { ...caseStudies[id], ...caseStudiesAr[id] } : caseStudies[id])
 
 export const localStatus = (status, lang) => (lang === 'ar' && AR_CONTENT.status[status]) || status
-
-// The Arabic pixel font is only fetched when the site is first put into Arabic. (Arabic pages are built with it: see scripts/prerender.mjs.)
-export const ARABIC_FONT = 'https://fonts.googleapis.com/css2?family=Handjet:wght@400..700&display=swap'
-export const loadArabicFont = () => {
-  if (document.getElementById('font-ar-pixel')) return
-  const link = document.createElement('link')
-  link.id = 'font-ar-pixel'
-  link.rel = 'stylesheet'
-  link.href = ARABIC_FONT
-  document.head.append(link)
-}

@@ -1,3 +1,13 @@
+/* Handjet has the Arabic letters that Pixelify Sans lacks. This is our own copy: Google's doesn't declare
+   the Arabic script, so Safari draws its letters unjoined. Only downloaded when Arabic pixel text is shown. */
+@font-face {
+  font-family: 'Handjet';
+  src: url('/fonts/handjet-arabic.woff2') format('woff2');
+  font-weight: 400 700;
+  font-display: swap;
+  unicode-range: U+0600-06FF, U+200C-200F;
+}
+
 :root {
   color-scheme: dark;
   --night: #12112b;

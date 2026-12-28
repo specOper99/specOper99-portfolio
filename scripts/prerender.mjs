@@ -31,7 +31,7 @@ const setMeta = (html, attr, key, value) =>
   )
 
 // The tags that differ by language on every page.
-const setLanguage = (html, { lang, dir, id, pagePath, imageAlt, font }) => {
+const setLanguage = (html, { lang, dir, id, pagePath, imageAlt }) => {
   const url = (code) => SITE_URL + pagePath(code, id)
   html = replaceOnce(html, /<html lang="en">/, `<html lang="${lang}" dir="${dir}">`, '<html> tag')
   html = replaceOnce(html, /(<link rel="canonical" href=")[^"]*(")/, `$1${url(lang)}$2`, 'canonical link')
@@ -44,7 +44,9 @@ const setLanguage = (html, { lang, dir, id, pagePath, imageAlt, font }) => {
   html = setMeta(html, 'property', 'og:locale:alternate', 'en_US')
   html = setMeta(html, 'property', 'og:image:alt', imageAlt)
   html = setMeta(html, 'name', 'twitter:image:alt', imageAlt)
-  return html.replace('</head>', `  <link id="font-ar-pixel" rel="stylesheet" href="${escapeAttr(font)}" />\n  </head>`)
+  // The Arabic pixel font (see src/index.css) is used by the first screen, so fetch it early.
+  const font = '<link rel="preload" href="/fonts/handjet-arabic.woff2" as="font" type="font/woff2" crossorigin />'
+  return html.replace('</head>', `  ${font}\n  </head>`)
 }
 
 const setText = (html, { title, share, description, shareDescription = description }) => {
@@ -68,7 +70,7 @@ const setData = (html, data) =>
 
 try {
   const { render, caseStudies, featuredOrder, projects } = await vite.ssrLoadModule('/src/entry-server.jsx')
-  const { ARABIC_FONT, LANGS, STRINGS, localCase, localize } = await vite.ssrLoadModule('/src/i18n.js')
+  const { LANGS, STRINGS, localCase, localize } = await vite.ssrLoadModule('/src/i18n.js')
   const { pagePath } = await vite.ssrLoadModule('/src/site.js')
   const template = await readFile(new URL('index.html', dist), 'utf8')
   const marker = '<div id="root"></div>'
@@ -85,7 +87,7 @@ try {
 
   for (const lang of LANGS) {
     const { dir, name, page } = STRINGS[lang]
-    const language = { lang, dir, pagePath, imageAlt: page.imageAlt, font: ARABIC_FONT }
+    const language = { lang, dir, pagePath, imageAlt: page.imageAlt }
 
     let home = setLanguage(template, { ...language, id: null })
     if (lang !== 'en') {

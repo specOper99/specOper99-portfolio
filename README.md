@@ -69,7 +69,7 @@ npm run lint       # optional code quality pass
 - `src/draw.js`, `src/city.js`, `src/street.js`, `src/weather.js`: Drawing helpers, the rebuilding city, street life and weather.
 - `src/i18n.js`, `src/content.ar.js`: The site's words in English and Arabic, and the Arabic version of the content.
 - `src/pixel.js`, `src/PixelIcon.jsx`: Pixel-art sprites and icons, for canvas and SVG.
-- `src/index.css`: Colors for both themes, base type and resets. Fonts (Pixelify Sans, Rubik, and Amiri for the Arabic name) load from `index.html`; Handjet, the Arabic pixel font, loads only on Arabic pages.
+- `src/index.css`: Colors for both themes, base type and resets. Fonts (Pixelify Sans, Rubik, and Amiri for the Arabic name) load from `index.html`; Handjet, the Arabic pixel font, is served from `public/fonts/` and only downloaded on Arabic pages. Don't switch it back to Google Fonts: that copy doesn't declare the Arabic script (`arab`) in its GSUB and GPOS tables, so Safari and every iPhone browser draw the letters unjoined. Ours adds it, and keeps only the Arabic letters.
 - `public/`: Static assets served as-is.
 
 Feel free to wire the data arrays to a CMS if you need live editing.
