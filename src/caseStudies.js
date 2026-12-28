@@ -196,9 +196,9 @@ export const caseStudies = {
 
   sunfin: {
     period: '2026',
-    headline: 'An underwater adventure that runs in the browser: 40 story dives, a survival mode and free swim.',
+    headline: 'An underwater adventure that runs in the browser: 45 story dives, a new challenge every day, and dives you build yourself.',
     summary:
-      'Case study: Sunfin, a browser game about a fish looking for his sister across 40 dives. Made solo at Soft-Y in WebGL 2, with no engine.',
+      'Case study: Sunfin, a browser game about a fish looking for his sister across 45 dives. Made solo at Soft-Y in WebGL 2, with no engine.',
     role: 'Made it alone at Soft-Y: design and code. The sounds are free CC0 recordings.',
     stack: ['WebGL 2', 'Web Audio', 'JavaScript'],
     problem: [
@@ -206,10 +206,12 @@ export const caseStudies = {
     ],
     builtIntro: 'Pip is looking for his sister. Players can:',
     built: [
-      'Follow the story: eight swimmers, 40 dives across eight habitats, and up to 120 stars.',
-      'Survive High Tide: one life, and the habitat changes every 22 seconds.',
-      'Just swim in Free Swim mode.',
-      'Collect all 24 fish in the Reef Gallery, and grow through seven sizes.',
+      'Follow the story: nine swimmers, 45 dives across nine habitats, and up to 135 stars.',
+      'Survive High Tide: one life, and the habitat changes every 22 seconds. Daily Tide gives everyone the same run each day.',
+      'Share one screen: two players can team up or race.',
+      'Build their own dive and send it to a friend as a link.',
+      'Just swim in Free Swim mode, or meet all 25 fish in the Reef Gallery.',
+      'Play it in eight languages, right to left in Arabic, Sorani and Persian.',
     ],
     decisions: [
       {

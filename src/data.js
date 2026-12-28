@@ -115,12 +115,110 @@ export const projects = [
     year: 2026,
     status: 'Live',
     featured: true,
-    about: 'A side-view underwater adventure: 40 story dives, plus Survival and Free Swim. Plays in the browser. Built at Soft-Y.',
+    about:
+      'A side-view underwater adventure: 45 story dives, a new challenge every day, two-player modes and a builder for your own dives. Plays in the browser. Built at Soft-Y.',
     stack: ['HTML', 'JavaScript'],
     href: 'https://sunfin.soft-y.org',
     icon: 'fish',
     x: 3420,
     perch: [{ x: 3398, y: -40, w: 44 }],
+  },
+  {
+    id: 'annoying',
+    name: 'Annoying Friend',
+    year: 2026,
+    about:
+      'A 3D prank comedy: Baz moved in and won’t leave, so set traps around the house until he does. Two levels, a tutorial, and a replay of your best chain of pranks.',
+    stack: ['Godot', 'Blender'],
+    icon: 'couch',
+    x: 3905,
+    perch: [],
+    y: -38,
+  },
+  {
+    id: 'rivercrossing',
+    name: 'River Crossing Battle',
+    year: 2026,
+    about:
+      'A 3D strategy game for the browser: build a base, train units and take the bridge. Eight levels on three battlefields, in six languages, with every model made in code.',
+    stack: ['TypeScript', 'Three.js'],
+    icon: 'tank',
+    x: 3952,
+    perch: [{ x: 3930, y: -40, w: 44 }],
+  },
+  {
+    id: 'safecracker',
+    name: 'Safecracker',
+    year: 2026,
+    about:
+      'A game for the Huawei Watch GT 4 that you play by touch: turn the dial, feel the buzz, and open each safe before the time runs out.',
+    stack: ['JavaScript', 'HarmonyOS'],
+    icon: 'safe',
+    x: 4002,
+    perch: [],
+    y: -38,
+  },
+  {
+    id: 'athar',
+    name: 'Athar',
+    year: 2026,
+    about:
+      'Walk through places and moments of early Islam in 3D, from Makkah to Madinah. Every claim shows its source.',
+    stack: ['Three.js', 'TypeScript'],
+    icon: 'palm',
+    x: 4090,
+    perch: [
+      { x: 4032, y: -38, w: 44 },
+      { x: 4070, y: -76, w: 40 },
+    ],
+  },
+  {
+    id: 'mutemusic',
+    name: 'Mute Music',
+    year: 2026,
+    about:
+      'Takes the music out of whatever a Linux computer plays and keeps the voices and other sounds. Cleans video and audio files too. Works offline, with no graphics card.',
+    stack: ['Rust'],
+    icon: 'mic',
+    x: 4142,
+    perch: [],
+    y: -38,
+  },
+  {
+    id: 'cartoolbox',
+    name: 'Car Toolbox',
+    year: 2026,
+    about:
+      'Android Auto tools for when you’re parked: trip costs, fuel log, service reminders, parking meter, prayer times and Qibla. It never goes online.',
+    stack: ['Kotlin', 'Jetpack Compose'],
+    icon: 'car',
+    x: 4186,
+    perch: [{ x: 4166, y: -42, w: 40 }],
+  },
+  {
+    id: 'musalla',
+    name: 'Musalla Mosul',
+    year: 2026,
+    about:
+      'A map of Mosul’s prayer rooms outside mosques, in malls, hospitals, universities and petrol stations. Anyone can add one or confirm it’s still there.',
+    stack: ['Next.js', 'Prisma'],
+    icon: 'pin',
+    x: 4232,
+    perch: [],
+    y: -38,
+  },
+  {
+    id: 'watchkit',
+    name: 'Watch Faces & Gym Timer',
+    year: 2026,
+    short: 'Watch Kit',
+    about:
+      'Two faces and a gym rest timer for the Huawei Watch GT 4. The timer buzzes before your rest is over, then again when it ends.',
+    stack: ['JavaScript', 'HarmonyOS'],
+    icon: 'watch',
+    x: 4276,
+    perch: [],
+    y: -38,
   },
   {
     id: 'transport',
@@ -182,7 +280,10 @@ export const projects = [
     about:
       'A calm control room for a home AI server: one dashboard and command line for local chat models, image and video generation, health checks and phone alerts. Named after Baghdad’s House of Wisdom.',
     stack: ['Python', 'JavaScript'],
-    href: 'https://github.com/specOper99/hikma',
+    links: [
+      { label: 'Demo', href: 'https://specoper99.github.io/hikma/' },
+      { label: 'GitHub', href: 'https://github.com/specOper99/hikma' },
+    ],
     icon: 'lamp',
     x: 3462,
     perch: [],
@@ -419,5 +520,5 @@ export const mentoring = [
 
 export const certificates = ['Python for Data Science & AI', 'Google Cloud Digital Leader', 'Google IT Support', 'Looker']
 
-export const CONTACT_X = 3900
-export const WORLD_WIDTH = 4040
+export const CONTACT_X = 4350
+export const WORLD_WIDTH = 4490
